@@ -373,7 +373,7 @@
   .sec-card{min-width:min(320px,70vw);}
   .sec-card-t{font-weight:600; margin-bottom:10px;}
   .sec-card label{display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); margin-bottom:8px;}
-  .sec-card input, .sec-card select{display:block; width:100%; box-sizing:border-box; margin-top:3px; font:inherit; font-size:13.5px; padding:7px 9px; border:1px solid var(--line); border-radius:var(--radius-s); background:var(--paper); color:var(--ink);}
+  .sec-card input, .sec-card select, .sec-card textarea{resize:vertical; display:block; width:100%; box-sizing:border-box; margin-top:3px; font:inherit; font-size:13.5px; padding:7px 9px; border:1px solid var(--line); border-radius:var(--radius-s); background:var(--paper); color:var(--ink);}
   .sec-row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .sec-card-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:4px;}
   .sec-warn{font-size:12px; color:var(--amber-deep); margin:0 0 8px;}
@@ -2111,7 +2111,7 @@ function initCloudSync(){
       try{ previousUid = localStorage.getItem('studio_current_uid'); }catch(e){}
       if(user && previousUid && previousUid !== user.uid){
         // usuário diferente — limpa todos os dados locais
-        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_nb_font_v1','ugc_font_v1']);
+        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
         keysToRemove.forEach(function(k){
           try{ localStorage.removeItem(k); }catch(e){}
         });
@@ -2212,6 +2212,7 @@ async function loadAll(){
       var iDoc = await hRef.doc('homeImages').get();
       if(iDoc.exists && iDoc.data() && iDoc.data().data){ state.homeImages = JSON.parse(iDoc.data().data); try{ localStorage.setItem('ugc_home_images_v1', iDoc.data().data); }catch(e4){} }
     }catch(e){ /* painel ainda não personalizado */ }
+    await loadAppearanceFromCloud();
     await loadNotebookFromCloud();
     await loadNotebookFontFromCloud();
     await loadCalendarToken();
@@ -8021,8 +8022,14 @@ function secHandle(text){
   } else if(r.type === 'prospect'){
     if(r.exists){ secAppend('sec', 'A <strong>' + escapeHtml(r.brandName) + '</strong> já está na sua prospecção. 😉'); return; }
     title = '🔍 Nova marca na prospecção';
+    var igPl = state.platforms.find(function(p){ return p.name.toLowerCase() === 'instagram'; });
     body = '<label>Marca<input data-f="brandName" value="'+escapeHtml(r.brandName)+'" placeholder="Nome da marca"></label>' +
-      '<label>Instagram<input data-f="handle" value="'+escapeHtml(r.handle)+'" placeholder="@usuario"></label>';
+      '<div class="sec-row"><label>@ Instagram / contato<input data-f="handle" value="'+escapeHtml(r.handle||'')+'" placeholder="@usuario"></label>' +
+      '<label>Plataforma<select data-f="platformId"><option value="">— nenhuma —</option>'+state.platforms.map(function(pl){ return '<option value="'+pl.id+'"'+(igPl && igPl.id===pl.id ? ' selected' : '')+'>'+escapeHtml(pl.name)+'</option>'; }).join('')+'</select></label></div>' +
+      '<label>Link do perfil<input data-f="url" type="url" value="" placeholder="https://www.instagram.com/... (se deixar vazio, eu monto pelo @)"></label>' +
+      '<div class="sec-row"><label>Status<select data-f="status">'+PROSPECT_STATUS_FLOW.map(function(s){ return '<option value="'+s.key+'"'+(s.key===(r.status||'pendente')?' selected':'')+'>'+escapeHtml(s.label)+'</option>'; }).join('')+'</select></label>' +
+      '<label>Nicho<input data-f="nicho" list="secNichoList" placeholder="Escolha ou digite" autocomplete="off"><datalist id="secNichoList">'+(state.nichos||[]).map(function(n){ return '<option value="'+escapeHtml(n)+'"></option>'; }).join('')+'</datalist></label></div>' +
+      '<label>Notas<textarea data-f="notes" rows="2" placeholder="Como foi o contato, próximos passos"></textarea></label>';
   } else if(r.type === 'prospectStatus'){
     title = '🔄 Atualizar prospecção · ' + escapeHtml(r.brandName);
     body = '<label>Novo status<select data-f="status">' + PROSPECT_STATUS_FLOW.map(function(s){ return '<option value="'+s.key+'"'+(s.key===r.status?' selected':'')+'>'+escapeHtml(s.label)+'</option>'; }).join('') + '</select></label>';
@@ -8067,9 +8074,12 @@ function secConfirm(id, card){
     saveJobs(); done = 'Trabalho da <strong>' + escapeHtml(f('brandName')) + '</strong> criado em "Contrato fechado".'; route = 'jobs';
   } else if(r.type === 'prospect'){
     if(!f('brandName') && !f('handle')){ showToast('Informe a marca.'); return; }
-    var handle = f('handle'); if(handle && handle.charAt(0) !== '@') handle = '@' + handle;
-    state.prospects.push({id:uid(), brandName:f('brandName') || handle.replace('@',''), contact:handle, instagramUrl: handle ? 'https://www.instagram.com/' + handle.slice(1) + '/' : '', platformId:'', nicho:'', notes:'', status:'pendente', createdAt:Date.now()});
-    saveProspects(); done = '<strong>' + escapeHtml(f('brandName') || handle) + '</strong> adicionada na prospecção como "Pendente".'; route = 'prospects';
+    var handle = f('handle'); if(handle && handle.charAt(0) !== '@' && !/\s|@.+\./.test(handle)) handle = '@' + handle;
+    var nicho = f('nicho'); if(nicho && state.nichos && state.nichos.indexOf(nicho) === -1){ state.nichos.push(nicho); saveNichos(); }
+    var url = f('url') || (/^@[\w.]+$/.test(handle) ? 'https://www.instagram.com/' + handle.slice(1) + '/' : '');
+    var stKey = f('status') || 'pendente';
+    state.prospects.push({id:uid(), brandName:f('brandName') || handle.replace('@',''), contact:handle, instagramUrl:url, platformId:f('platformId'), nicho:nicho, notes:f('notes'), status:stKey, createdAt:Date.now()});
+    saveProspects(); done = '<strong>' + escapeHtml(f('brandName') || handle) + '</strong> adicionada na prospecção como "' + escapeHtml((PROSPECT_STATUS_FLOW.find(function(s){ return s.key===stKey; })||{}).label || 'Pendente') + '".'; route = 'prospects';
   } else if(r.type === 'prospectStatus'){
     var p = state.prospects.find(function(x){ return x.id === r.prospectId; });
     if(p){ p.status = f('status'); saveProspects(); }
@@ -10097,7 +10107,7 @@ function loadFontChoice(){
   var legacy = {classico:['fraunces','inter'], editorial:['playfair','lato'], latte:['dmserif','dmsans'], elegante:['cormorant','montserrat'], fofa:['fredoka','nunito'], planner:['caveat','quicksand'], diario:['patrick','nunito'], moderna:['poppins','poppins']}[raw];
   return legacy ? {display:legacy[0], body:legacy[1]} : {display:'fraunces', body:'inter'};
 }
-function saveFontChoice(ch){ try{ localStorage.setItem(FONT_STORE_KEY, JSON.stringify(ch)); }catch(e){} }
+function saveFontChoice(ch){ try{ localStorage.setItem(FONT_STORE_KEY, JSON.stringify(ch)); }catch(e){} saveAppearanceCloud({font: JSON.stringify(ch)}); }
 function ensureFontLoaded(f){
   if(!f || !f.gf || document.getElementById('gf-'+f.key)) return;
   var l = document.createElement('link');
@@ -10166,6 +10176,21 @@ function loadTheme(){
 }
 function saveTheme(theme){
   try{ localStorage.setItem(THEME_STORE_KEY, JSON.stringify(theme)); }catch(e){}
+  saveAppearanceCloud({theme: JSON.stringify(theme)});
+}
+/* tema e fontes ficam na conta: iguais no celular, no iPad e no computador */
+function appearanceRef(){ return (cloudUser && cloudDb) ? cloudDb.collection('users').doc(cloudUser.uid).collection('settings').doc('appearance') : null; }
+function saveAppearanceCloud(part){ var r = appearanceRef(); if(r) r.set(part, {merge:true}).catch(function(e){ console.error('Erro ao salvar o tema:', e); }); }
+async function loadAppearanceFromCloud(){
+  var r = appearanceRef(); if(!r) return;
+  try{
+    var d = await r.get(), data = d.exists ? (d.data() || {}) : {}, push = {};
+    if(data.theme){ try{ localStorage.setItem(THEME_STORE_KEY, data.theme); }catch(e){} applyTheme(JSON.parse(data.theme)); }
+    else { try{ var lt = localStorage.getItem(THEME_STORE_KEY); if(lt) push.theme = lt; }catch(e){} }
+    if(data.font){ try{ localStorage.setItem(FONT_STORE_KEY, data.font); }catch(e){} applyFont(JSON.parse(data.font)); }
+    else { try{ var lf = localStorage.getItem(FONT_STORE_KEY); if(lf) push.font = lf; }catch(e){} }
+    if(Object.keys(push).length) r.set(push, {merge:true}).catch(function(){});
+  }catch(e){ /* tema ainda não salvo na conta */ }
 }
 function luminance(hex){
   var c = hexToRgb(hex);
