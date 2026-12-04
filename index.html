@@ -190,6 +190,9 @@
   .section{margin-bottom:36px;}
   .section-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
   .section-head h2{font-size:18px; margin:0;}
+  .section-head{gap:10px; flex-wrap:wrap;}
+  .sort-pick{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-soft);}
+  .sort-pick select{font:inherit; font-size:12.5px; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:5px 10px; cursor:pointer;}
 
   /* ---- pill filters (platform tabs) ---- */
   .pill-tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px;}
@@ -2256,7 +2259,7 @@ function initCloudSync(){
       try{ previousUid = localStorage.getItem('studio_current_uid'); }catch(e){}
       if(user && previousUid && previousUid !== user.uid){
         // usuário diferente — limpa todos os dados locais
-        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
+        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_sort_prefs_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
         keysToRemove.forEach(function(k){
           try{ localStorage.removeItem(k); }catch(e){}
         });
@@ -5040,12 +5043,15 @@ function renderBrands(){
     return;
   }
 
+  html += '<div class="section-head" style="justify-content:flex-end;">' + sortSelectHtml('marcas') + '</div>';
   html += '<div class="table-wrap"><table><thead><tr>' +
     '<th>Marca</th><th>Contato</th><th>Trabalhos</th><th>Total combinado</th><th></th>' +
     '</tr></thead><tbody>';
-  state.brands.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).forEach(function(b){
-    var brandJobs = state.jobs.filter(function(j){ return j.brandId===b.id; });
-    var total = brandJobs.reduce(function(s,j){ return s+parseMoneyBRL(j.value, j.currency); }, 0);
+  sortEntries(state.brands.map(function(b){
+    var bj = state.jobs.filter(function(j){ return j.brandId===b.id; });
+    return {b:b, name:b.name, jobs:bj, count:bj.length, total:bj.reduce(function(s,j){ return s+parseMoneyBRL(j.value, j.currency); }, 0)};
+  }), sortPref('marcas'), 'total').forEach(function(row){
+    var b = row.b, brandJobs = row.jobs, total = row.total;
     html += '<tr class="row-clickable" data-brand-id="'+b.id+'">' +
       '<td class="name-cell">'+escapeHtml(b.name)+'</td>' +
       '<td>'+escapeHtml(b.contact||'—')+'</td>' +
@@ -5057,6 +5063,7 @@ function renderBrands(){
   html += '</tbody></table></div>';
 
   document.getElementById('pageContent').innerHTML = html;
+  bindSortSelects(renderBrands);
   document.getElementById('btnNewBrand').addEventListener('click', function(){ openBrandModal(null); });
   document.querySelectorAll('[data-edit-brand]').forEach(function(el){
     el.addEventListener('click', function(e){ e.stopPropagation(); openBrandModal(el.getAttribute('data-edit-brand')); });
@@ -5657,6 +5664,24 @@ function openExpenseModal(expenseId){
 }
 
 /* ---------------- render: metrics ---------------- */
+var SORT_PREF_KEY = 'ugc_sort_prefs_v1';
+function sortPref(id){ try{ return (JSON.parse(localStorage.getItem(SORT_PREF_KEY) || '{}'))[id] || 'valor'; }catch(e){ return 'valor'; } }
+function setSortPref(id, v){ var o = {}; try{ o = JSON.parse(localStorage.getItem(SORT_PREF_KEY) || '{}') || {}; }catch(e){} o[id] = v; try{ localStorage.setItem(SORT_PREF_KEY, JSON.stringify(o)); }catch(e){} }
+function sortName(n){ return String(n || '').replace(/^[^0-9A-Za-zÀ-ÿ]+/, ''); }
+function sortEntries(arr, mode, vk){
+  var f = mode === 'menor' ? function(a, b){ return (a[vk] - b[vk]) || (a.count - b.count); }
+    : mode === 'qtd' ? function(a, b){ return (b.count - a.count) || (b[vk] - a[vk]); }
+    : mode === 'az' ? function(a, b){ return sortName(a.name).localeCompare(sortName(b.name), 'pt-BR', {sensitivity:'base'}); }
+    : function(a, b){ return (b[vk] - a[vk]) || (b.count - a.count); };
+  return arr.sort(f);
+}
+function sortSelectHtml(id){
+  var m = sortPref(id), o = [['valor','💰 maior valor'],['menor','🪙 menor valor'],['qtd','🎬 mais trabalhos'],['az','🔤 A–Z']];
+  return '<label class="sort-pick"><span>ordenar</span><select data-sort-id="'+id+'">' + o.map(function(x){ return '<option value="'+x[0]+'"'+(m===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('') + '</select></label>';
+}
+function bindSortSelects(rerender){
+  document.querySelectorAll('select[data-sort-id]').forEach(function(s){ s.addEventListener('change', function(){ setSortPref(s.getAttribute('data-sort-id'), s.value); rerender(); }); });
+}
 function renderMetrics(){
   var html = '';
   html += '<div class="page-head"><div><h1>Métricas</h1><p class="page-sub">Relatório da sua performance como criadora.</p></div></div>';
@@ -5717,16 +5742,18 @@ function renderMetrics(){
   });
   var nichoEntries = Object.keys(byNicho).map(function(n){
     return {name:n, count:byNicho[n].count, receita:byNicho[n].receita};
-  }).sort(function(a,b){ return b.count - a.count || b.receita - a.receita; });
+  });
+  var nichoMode = sortPref('nicho'); sortEntries(nichoEntries, nichoMode, 'receita');
 
-  html += '<div class="section"><div class="section-head"><h2>Desempenho por nicho</h2></div>';
+  html += '<div class="section"><div class="section-head"><h2>Desempenho por nicho</h2>' + sortSelectHtml('nicho') + '</div>';
   if(nichoEntries.length === 0){
     html += emptyState("Nenhum trabalho com nicho cadastrado ainda.");
   } else {
-    var maxNichoCount = Math.max.apply(null, nichoEntries.map(function(e){ return e.count; }).concat([1]));
+    var nichoK = nichoMode === 'qtd' ? 'count' : 'receita';
+    var maxNichoCount = Math.max.apply(null, nichoEntries.map(function(e){ return e[nichoK]; }).concat([1]));
     html += '<div class="table-wrap" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">';
     nichoEntries.forEach(function(e){
-      var pct = Math.round((e.count/maxNichoCount)*100);
+      var pct = Math.round((e[nichoK]/maxNichoCount)*100);
       html += '<div>' +
         '<div style="display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; margin-bottom:5px;">' +
           '<strong>'+escapeHtml(e.name)+'</strong>' +
@@ -5755,16 +5782,18 @@ function renderMetrics(){
   var platEntries = Object.keys(byPlat).map(function(pid){
     var plat = platformById(pid);
     return {name:plat?plat.name:'—', id:pid, count:byPlat[pid].count, receita:byPlat[pid].receita};
-  }).sort(function(a,b){ return b.count - a.count; });
+  });
+  var platMode = sortPref('plataforma'); sortEntries(platEntries, platMode, 'receita');
 
-  html += '<div class="section"><div class="section-head"><h2>Desempenho por plataforma</h2></div>';
+  html += '<div class="section"><div class="section-head"><h2>Desempenho por plataforma</h2>' + sortSelectHtml('plataforma') + '</div>';
   if(platEntries.length === 0){
     html += emptyState("Nenhum trabalho com plataforma cadastrada ainda.");
   } else {
-    var maxPlatCount = Math.max.apply(null, platEntries.map(function(e){ return e.count; }).concat([1]));
+    var platK = platMode === 'qtd' || !platEntries.some(function(e){ return e.receita > 0; }) ? 'count' : 'receita';
+    var maxPlatCount = Math.max.apply(null, platEntries.map(function(e){ return e[platK]; }).concat([1]));
     html += '<div class="table-wrap" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">';
     platEntries.forEach(function(e){
-      var pct = Math.round((e.count/maxPlatCount)*100);
+      var pct = Math.round((e[platK]/maxPlatCount)*100);
       var c = platformColor(e.id);
       html += '<div>' +
         '<div style="display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; margin-bottom:5px;">' +
@@ -5784,25 +5813,28 @@ function renderMetrics(){
   html += '</div>';
 
   // top brands by revenue
-  var byBrand = {};
+  var byBrand = {}, byBrandN = {};
   state.jobs.filter(function(j){return j.status==='pago';}).forEach(function(j){
     byBrand[j.brandId] = (byBrand[j.brandId]||0) + parseMoneyBRL(j.value, j.currency);
+    byBrandN[j.brandId] = (byBrandN[j.brandId]||0) + 1;
   });
-  var topBrands = Object.keys(byBrand).map(function(id){
+  var brandMode = sortPref('marcasTop');
+  var topBrands = sortEntries(Object.keys(byBrand).map(function(id){
     var b = brandById(id);
-    return {name:b?b.name:'—', total:byBrand[id]};
-  }).sort(function(a,b){ return b.total-a.total; }).slice(0,5);
-  var maxBrand = Math.max.apply(null, topBrands.map(function(b){return b.total;}).concat([1]));
+    return {name:b?b.name:'—', total:byBrand[id], count:byBrandN[id]};
+  }), brandMode, 'total');
+  var brandK = brandMode === 'qtd' ? 'count' : 'total';
+  var maxBrand = Math.max.apply(null, topBrands.map(function(b){return b[brandK];}).concat([1]));
 
-  html += '<div class="section"><div class="section-head"><h2>Marcas que mais geraram receita</h2></div>';
+  html += '<div class="section"><div class="section-head"><h2>Marcas que mais geraram receita</h2>' + sortSelectHtml('marcasTop') + '</div>';
   if(topBrands.length===0){
     html += emptyState("Nenhum trabalho pago ainda pra gerar esse ranking.");
   } else {
     html += '<div class="table-wrap" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">';
     topBrands.forEach(function(b){
-      var pct = maxBrand>0 ? Math.round((b.total/maxBrand)*100) : 0;
+      var pct = maxBrand>0 ? Math.round((b[brandK]/maxBrand)*100) : 0;
       html += '<div>' +
-        '<div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:5px;"><strong>'+escapeHtml(b.name)+'</strong><span>'+fmtBRL(b.total)+'</span></div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; margin-bottom:5px;"><strong>'+escapeHtml(b.name)+'</strong><span style="display:flex; gap:14px;"><span style="color:var(--ink-soft); font-size:12px;">'+b.count+' trabalho'+(b.count>1?'s':'')+'</span><span>'+fmtBRL(b.total)+'</span></span></div>' +
         '<div style="background:var(--lilac); border-radius:999px; height:7px; overflow:hidden;"><div style="width:'+pct+'%; height:100%; background:var(--magenta);"></div></div>' +
       '</div>';
     });
@@ -5811,6 +5843,7 @@ function renderMetrics(){
   html += '</div>';
 
   document.getElementById('pageContent').innerHTML = html;
+  bindSortSelects(renderMetrics);
 }
 
 /* ---------------- modal: job ---------------- */
