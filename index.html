@@ -505,7 +505,8 @@
   .hw-photo-empty span{font-size:12px; font-weight:600; color:var(--ink-soft);}
   .home-board.is-editing .hw:nth-child(2n){animation-delay:.2s;}
   @keyframes hwJiggle{from{transform:rotate(-.5deg);}to{transform:rotate(.5deg);}}
-  .hw-tools{position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); display:flex; gap:4px; background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:3px; box-shadow:var(--shadow-soft); z-index:3;}
+  .home-board.is-editing .hw{z-index:1;} .home-board.is-editing .hw:hover, .home-board.is-editing .hw:focus-within{z-index:6;}
+  .hw-tools{position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; gap:4px; background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:3px; box-shadow:var(--shadow-soft); z-index:3;}
   .hw-tools button{border:none; background:transparent; min-width:28px; height:26px; border-radius:999px; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700; color:var(--ink-soft);}
   .hw-tools button:hover:not(:disabled){background:var(--magenta-tint); color:var(--magenta-deep);}
   .hw-tools button:disabled{opacity:.3; cursor:default;}
@@ -2855,7 +2856,7 @@ function renderDashboard(){
     });
   });
   if(!_homeEdit) return;
-  document.querySelectorAll('[data-home-bg]').forEach(function(b){
+  document.querySelectorAll('button[data-home-bg]').forEach(function(b){
     b.addEventListener('click', function(){
       var k = b.getAttribute('data-home-bg');
       if(k === 'image'){ pickImage(1600, 0.72, function(data){ homeImgs().bg = data; cfg.bg = 'image'; if(cfg.bgTint === undefined) cfg.bgTint = true; rerender(true); }); return; }
