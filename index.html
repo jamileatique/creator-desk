@@ -402,6 +402,11 @@
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--home-pc) calc(14% * var(--pk, 1)), transparent) 0 22px, transparent 22px 44px, color-mix(in srgb, var(--home-pc2) calc(18% * var(--pk, 1)), transparent) 44px 48px, transparent 48px 66px),
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--home-pc) calc(14% * var(--pk, 1)), transparent) 0 22px, transparent 22px 44px, color-mix(in srgb, var(--home-pc2) calc(18% * var(--pk, 1)), transparent) 44px 48px, transparent 48px 66px);}
   .home-bg[data-home-bg="image"]{background-image:var(--home-img); background-size:cover; background-position:center; background-attachment:fixed;}
+  /* ---- fundo do painel nas outras páginas: quadros sólidos ---- */
+  .main.app-bg .kanban-col-body, .main.app-bg .week-col-body{background:var(--paper-solid, var(--paper));}
+  .main.app-bg .page-head > div:first-child{background:var(--paper-solid, var(--paper)); padding:12px 22px 12px 20px; border-radius:22px; border:1px solid var(--line); box-shadow:0 10px 30px -18px rgba(60,30,30,.35);}
+  .main.app-bg h2, .main.app-bg h3, .main.app-bg .cp-note, .main.app-bg .kanban-col-head, .main.app-bg .cp-legend, .main.app-bg .cp-sub{text-shadow:0 0 10px var(--paper-solid, #fff), 0 0 4px var(--paper-solid, #fff), 0 0 2px var(--paper-solid, #fff), 0 0 1px var(--paper-solid, #fff);}
+  .main.app-bg .notif-bell-btn{background:var(--paper-solid, var(--paper)); border-radius:999px;}
   .home-head h1{font-size:30px;}
   .home-head > div:first-child{background:color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     padding:12px 22px 12px 20px; border-radius:22px; border:1px solid color-mix(in srgb, var(--paper) 70%, transparent); box-shadow:0 10px 30px -18px rgba(60,30,30,.35);}
@@ -531,6 +536,15 @@
   .hw-size-pv i{background:color-mix(in srgb, var(--ink) 12%, transparent); border-radius:2px;} .hw-size-pv i.f{background:var(--magenta);}
   .hw-S.hw-t-secretaria .hw-sec-chat{display:none;}
   .hw-S.hw-t-secretaria .hw-in{justify-content:space-between;}
+  .hw-add-tile{grid-column:span 1; grid-row:span 1; border:2px dashed color-mix(in srgb, var(--magenta) 40%, transparent); border-radius:28px; background:color-mix(in srgb, var(--paper) 55%, transparent); color:var(--magenta-deep); font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;}
+  .hw-add-tile span{font-size:30px; line-height:1;}
+  .hw-add-tile:hover{background:var(--magenta-tint);}
+  .gal-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px;}
+  .gal-item{display:flex; flex-direction:column; align-items:flex-start; gap:3px; text-align:left; font:inherit; background:var(--paper); border:1.5px solid var(--line); border-radius:var(--radius-m); padding:12px; cursor:pointer; color:var(--ink);}
+  .gal-item:hover{border-color:var(--magenta); background:var(--magenta-tint);}
+  .gal-item.is-on{opacity:.55; cursor:default;} .gal-item.is-on:hover{border-color:var(--line); background:var(--paper);}
+  .gal-ico{font-size:24px;} .gal-item strong{font-size:13.5px;} .gal-desc{font-size:11.5px; color:var(--ink-soft); line-height:1.35;}
+  .gal-item em{font-style:normal; font-size:11.5px; font-weight:700; color:var(--magenta-deep); margin-top:4px;}
   .hw-t-relogio .hw-in, .hw-t-foto1 .hw-in, .hw-t-foto2 .hw-in{padding:10px;}
   .hw-photo{flex:1; border-radius:20px; background-size:cover; background-position:center;}
   .hw-photo-empty{flex:1; border:2px dashed color-mix(in srgb, var(--magenta) 30%, transparent); border-radius:20px; background:transparent; cursor:pointer; font-size:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;}
@@ -2448,8 +2462,8 @@ var HOME_WIDGETS = {
   resumo:    {name:'Números do trabalho', ico:'📊', sizes:['S','M','L','W'], desc:'A receber, recebido, trabalhos e prospecções'},
   semana:    {name:'Minha semana', ico:'🗂️', sizes:['S','M','L','W'],  desc:'Os 7 dias com suas tarefas'},
   calendario:{name:'Calendário', ico:'📆', sizes:['S','M','L','W'],     desc:'O mês com seus prazos'},
-  hora:      {name:'Hora', ico:'⏰', sizes:['S','M','L','W'],            desc:'Relógio digital com a data'},
-  relogio:   {name:'Relógio', ico:'🕰️', sizes:['S','M','L','W'],            desc:'Relógio analógico'},
+  hora:      {name:'Relógio digital', ico:'⏰', sizes:['S','M','L','W'],            desc:'Relógio digital com a data'},
+  relogio:   {name:'Relógio de ponteiro', ico:'🕰️', sizes:['S','M','L','W'],            desc:'Relógio analógico'},
   meta:      {name:'Meta do mês', ico:'🎯', sizes:['S','M','L','W'],     desc:'Quanto já entrou da sua meta'},
   entregas:  {name:'Próximos prazos', ico:'🎬', sizes:['S','M','L','W'], desc:'Entregas dos trabalhos'},
   atalhos:   {name:'Atalhos', ico:'✨', sizes:['S','M','L','W'],         desc:'Abra as abas do app num toque'},
@@ -2652,6 +2666,26 @@ function homeSizeMenu(btn, w, rerender){
   function esc(e){ if(e.key === 'Escape') close(); }
   setTimeout(function(){ document.addEventListener('pointerdown', outside, true); window.addEventListener('scroll', close, true); document.addEventListener('keydown', esc); }, 0);
   var first = m.querySelector('.on') || m.querySelector('[data-sz]'); if(first) first.focus({preventScroll:true});
+}
+function openWidgetGallery(cfg, rerender){
+  var on = {}; cfg.widgets.forEach(function(w){ on[w.id] = true; });
+  var ids = Object.keys(HOME_WIDGETS);
+  document.getElementById('modalRoot').innerHTML =
+    '<div class="overlay" id="galOverlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:720px;">' +
+      '<div class="modal-head"><h2>＋ Adicionar widget</h2><button class="modal-close" id="galClose" aria-label="Fechar">✕</button></div>' +
+      '<p class="theme-section-sub">Toque num widget pra colocar no seu Painel. Depois é só arrastar pro lugar e escolher o tamanho.</p>' +
+      '<div class="gal-grid">' + ids.map(function(id){ var d = HOME_WIDGETS[id], has = !!on[id];
+        return '<button class="gal-item'+(has?' is-on':'')+'" data-gal-add="'+id+'"'+(has?' aria-disabled="true"':'')+'><span class="gal-ico">'+d.ico+'</span><strong>'+escapeHtml(d.name)+'</strong><span class="gal-desc">'+escapeHtml(d.desc||'')+'</span><em>'+(has?'✓ já está no painel':'＋ adicionar')+'</em></button>'; }).join('') + '</div>' +
+    '</div></div>';
+  function close(){ document.getElementById('modalRoot').innerHTML = ''; }
+  document.getElementById('galClose').addEventListener('click', close);
+  document.getElementById('galOverlay').addEventListener('click', function(e){ if(e.target.id === 'galOverlay') close(); });
+  document.querySelectorAll('[data-gal-add]').forEach(function(b){ b.addEventListener('click', function(){
+    var id = b.getAttribute('data-gal-add'); if(on[id]){ showToast('Esse widget já está no seu Painel 😉'); return; }
+    cfg.widgets.push({id:id, size:(id === 'relogio' || id === 'hora') ? 'S' : 'M'}); close(); rerender();
+    showToast(HOME_WIDGETS[id].ico + ' ' + HOME_WIDGETS[id].name + ' adicionado no fim do Painel');
+    setTimeout(function(){ var all = document.querySelectorAll('.home-board .hw'); var last = all[all.length-1]; if(last) last.scrollIntoView({behavior:'smooth', block:'center'}); }, 80);
+  }); });
 }
 function homeBindSecretary(){
   var chat = document.getElementById('secChat'), input = document.getElementById('secText');
@@ -2904,16 +2938,26 @@ function homeGreeting(cfg){
 }
 
 /* ---------- tela ---------- */
-function renderDashboard(){
+function applyHomeBg(main){
   var cfg = homeCfg(), imgs = homeImgs();
-  var main = document.getElementById('main');
+  if(!HOME_BGS.some(function(b){ return b.key===cfg.bg; })) cfg.bg = 'plain';
   main.classList.add('home-bg');
   main.setAttribute('data-home-bg', cfg.bg);
-  if(cfg.sticker === undefined) cfg.sticker = cfg.stickers === false ? 'nenhum' : 'laco';
-  if(!HOME_BGS.some(function(b){ return b.key===cfg.bg; })) cfg.bg = 'plain';
   var BV = homeBgVars(cfg, imgs, {accent:homeCssColor('--magenta'), lil:homeCssColor('--lilac'), plum:homeCssColor('--plum')}, function(url){ main.style.setProperty('--home-img', 'url('+url+')'); });
   Object.keys(BV).forEach(function(k){ main.style.setProperty(k, BV[k]); });
   main.style.setProperty('--glass', (cfg.glass != null ? cfg.glass : 55) + '%');
+}
+/* fundo do painel nas outras páginas, com os quadros sólidos (sem transparência) */
+function setAppBg(main, on){
+  if(on){ applyHomeBg(main); main.classList.add('app-bg'); }
+  else { main.classList.remove('home-bg', 'app-bg'); main.removeAttribute('data-home-bg'); }
+}
+function renderDashboard(){
+  var cfg = homeCfg(), imgs = homeImgs();
+  var main = document.getElementById('main');
+  if(cfg.sticker === undefined) cfg.sticker = cfg.stickers === false ? 'nenhum' : 'laco';
+  applyHomeBg(main);
+  main.classList.remove('app-bg');
 
   var hour = new Date().getHours(), hi = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   var name = getUserFirstName();
@@ -2937,6 +2981,7 @@ function renderDashboard(){
         (cfg.bgTint ? '<label class="home-switch"><input type="checkbox" id="homeTintInv" '+(cfg.bgTintInvert?'checked':'')+'/> inverter</label>' : '') +
         '<button class="home-chip" data-home-bg="image">trocar foto</button></div></div>' : '') +
       '<div class="home-ed-row"><span class="home-ed-t">Transparência</span><input type="range" min="20" max="95" value="'+(cfg.glass!=null?cfg.glass:55)+'" id="homeGlass" /></div>' +
+      '<div class="home-ed-row"><span class="home-ed-t">Em todo o app</span><div class="home-ed-opts"><label class="home-switch"><input type="checkbox" id="homeAppBg" '+(cfg.appBg!==false?'checked':'')+'/> usar este fundo em todas as páginas (com quadros sólidos)</label></div></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Enfeite</span><div class="home-ed-opts">' + HOME_STICKERS.map(function(s){
         return '<button class="home-chip'+(cfg.sticker===s.key?' active':'')+'" data-home-sticker="'+s.key+'">'+(s.e?s.e+' ':'')+s.n+'</button>'; }).join('') +
         '<span class="home-emoji'+(cfg.sticker==='custom'?' active':'')+'"><input id="homeEmoji" type="text" maxlength="8" placeholder="seu emoji" value="'+escapeHtml(cfg.stickerCustom||'')+'" /><button class="home-chip" id="homeEmojiOk">usar</button></span>' +
@@ -2945,8 +2990,7 @@ function renderDashboard(){
         '<button class="home-chip'+(cfg.appStyle!=='pastas'?' active':'')+'" data-home-apps="icones">Ícones</button>' +
         '<button class="home-chip'+(cfg.appStyle==='pastas'?' active':'')+'" data-home-apps="pastas">📁 Pastas</button></div></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Frase</span><input type="text" id="homeQuote" maxlength="90" value="'+escapeHtml(cfg.quote||'')+'" placeholder="Sua intenção ou mantra" /></div>' +
-      (hidden.length ? '<div class="home-ed-row"><span class="home-ed-t">Adicionar</span><div class="home-ed-opts">' + hidden.map(function(id){
-        return '<button class="home-chip" data-home-add="'+id+'">+ '+HOME_WIDGETS[id].ico+' '+escapeHtml(HOME_WIDGETS[id].name)+'</button>'; }).join('') + '</div></div>' : '') +
+      '<div class="home-ed-row"><span class="home-ed-t">Widgets</span><button class="btn btn-sm btn-primary" id="homeGallery">＋ adicionar widget</button></div>' +
       '<div class="home-ed-row"><span class="home-ed-t"></span><button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
     '</div>';
   }
@@ -2961,9 +3005,11 @@ function renderDashboard(){
       (_homeEdit ? '<div class="hw-tools">' +
         '<span class="hw-grip" title="Arraste pra mudar de lugar" aria-hidden="true">⠿</span>' +
         (def.sizes.length > 1 ? '<button class="hw-size-btn" data-home-sizemenu="'+i+'" title="Mudar o tamanho">📐 tamanho</button>' : '') +
+        (w.id === 'hora' || w.id === 'relogio' ? '<button class="hw-size-btn" data-home-clock="'+i+'" title="Trocar entre digital e ponteiro">'+(w.id === 'hora' ? '🕰️ ponteiro' : '🔢 digital')+'</button>' : '') +
         '<button data-home-del="'+i+'" title="Tirar do painel">✕</button></div>' : '') +
     '</section>';
   });
+  if(_homeEdit) html += '<button class="hw-add-tile" id="homeAddTile"><span>＋</span>adicionar widget</button>';
   html += '</div>';
   document.getElementById('pageContent').innerHTML = html;
 
@@ -3006,6 +3052,7 @@ function renderDashboard(){
   });
   document.getElementById('homeGlass').addEventListener('input', function(){ cfg.glass = +this.value; main.style.setProperty('--glass', cfg.glass + '%'); });
   document.getElementById('homeGlass').addEventListener('change', function(){ saveHome(); });
+  document.getElementById('homeAppBg').addEventListener('change', function(){ cfg.appBg = this.checked; rerender(); });
   document.querySelectorAll('[data-home-tone]').forEach(function(b){ b.addEventListener('click', function(){ cfg.bgTone = b.getAttribute('data-home-tone'); rerender(); }); });
   var pkEl = document.getElementById('homePatK');
   pkEl.addEventListener('change', function(){ cfg.patK = +pkEl.value / 100; rerender(); });
@@ -3031,6 +3078,10 @@ function renderDashboard(){
       var x = cfg.widgets.splice(i,1)[0]; cfg.widgets.splice(j,0,x); rerender(); });
   });
   homeBindDrag(cfg, rerender);
+  ['homeGallery','homeAddTile'].forEach(function(id){ var el = document.getElementById(id); if(el) el.addEventListener('click', function(){ openWidgetGallery(cfg, rerender); }); });
+  document.querySelectorAll('[data-home-clock]').forEach(function(b){
+    b.addEventListener('click', function(){ var w = cfg.widgets[+b.getAttribute('data-home-clock')]; if(!w) return; w.id = w.id === 'hora' ? 'relogio' : 'hora'; rerender(); });
+  });
   document.querySelectorAll('[data-home-sizemenu]').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); homeSizeMenu(b, cfg.widgets[+b.getAttribute('data-home-sizemenu')], rerender); });
   });
@@ -6368,7 +6419,7 @@ function render(){
   saveScrollY();
   renderNotifBell();
   var _mainEl = document.getElementById('main');
-  if(_mainEl && state.route !== 'dashboard'){ _mainEl.classList.remove('home-bg'); _mainEl.removeAttribute('data-home-bg'); }
+  if(_mainEl && state.route !== 'dashboard') setAppBg(_mainEl, homeCfg().appBg !== false);
   if(state.route==='dashboard') renderDashboard();
   else if(state.route==='prospects') renderProspects();
   else if(state.route==='jobs') renderJobs();
@@ -10366,6 +10417,7 @@ function themeVars(theme){
   // paper (cards, modais, sidebar) — sempre mais claro que o fundo
   var paperColor = bgDark ? adjustColor(theme.bg, 22) : lightenToWhite(theme.bg, 0.6);
   root.style.setProperty('--paper', paperColor);
+  root.style.setProperty('--paper-solid', paperColor);
 
   // acento
   root.style.setProperty('--magenta', theme.accent);
