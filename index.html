@@ -1491,6 +1491,7 @@
   .stk-fab{position:fixed; right:22px; bottom:22px; z-index:960; height:50px; padding:0 20px 0 16px; border-radius:999px; border:0; background:var(--magenta); color:#fff; font-family:var(--font-body); font-size:14px; font-weight:600; display:flex; align-items:center; gap:7px; cursor:pointer; box-shadow:0 10px 26px rgba(142,59,82,.32); transition:right .2s ease, bottom .2s ease, transform .12s;}
   .stk-fab:hover{transform:translateY(-1px);} .stk-fab[hidden]{display:none;}
   .stk-fab.on{background:var(--magenta-deep);}
+  body.home-editing .stk-layer, body.home-editing .stk-fab, body.home-editing .stk-drawer{display:none !important;}
   #modalRoot:not(:empty) ~ .stk-fab, #notifPanelRoot:not(:empty) ~ .stk-fab{display:none;}
   @media (min-width:901px){ body.stk-open .stk-fab{right:368px;} }
   @media (max-width:900px){ .stk-fab{right:16px; bottom:16px; height:48px;} body.stk-open .stk-fab{bottom:calc(min(46vh, 420px) + 12px);} body.stk-open .main{padding-bottom:calc(min(46vh, 420px) + 24px);} }
@@ -3138,6 +3139,7 @@ function setAppBg(main, on){
   else { main.classList.remove('home-bg', 'app-bg'); main.removeAttribute('data-home-bg'); }
 }
 function renderDashboard(){
+  document.body.classList.toggle('home-editing', !!_homeEdit);
   var cfg = homeCfg(), imgs = homeImgs();
   var main = document.getElementById('main');
   if(cfg.sticker === undefined) cfg.sticker = cfg.stickers === false ? 'nenhum' : 'laco';
@@ -6619,6 +6621,7 @@ function render(){
   var _stkWhere = state.route + '|' + (state.route === 'checklist' ? state.plannerView : '');
   if(_stkWhere !== window._stkLastWhere){ window._stkLastWhere = _stkWhere; _pgDecor = false; _dpDecor = false; _stkSel = null; if(_nbMode === 'stickers') _nbMode = 'write'; stkCloseDrawer(); }
   renderNotifBell();
+  if(state.route !== 'dashboard') document.body.classList.remove('home-editing');
   var _mainEl = document.getElementById('main');
   if(_mainEl && state.route !== 'dashboard') setAppBg(_mainEl, homeCfg().appBg !== false);
   if(state.route==='dashboard') renderDashboard();
