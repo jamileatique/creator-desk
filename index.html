@@ -402,15 +402,6 @@
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--home-pc) calc(14% * var(--pk, 1)), transparent) 0 22px, transparent 22px 44px, color-mix(in srgb, var(--home-pc2) calc(18% * var(--pk, 1)), transparent) 44px 48px, transparent 48px 66px),
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--home-pc) calc(14% * var(--pk, 1)), transparent) 0 22px, transparent 22px 44px, color-mix(in srgb, var(--home-pc2) calc(18% * var(--pk, 1)), transparent) 44px 48px, transparent 48px 66px);}
   .home-bg[data-home-bg="image"]{background-image:var(--home-img); background-size:cover; background-position:center; background-attachment:fixed;}
-  /* ---- fundo do painel em todo o app (vidro) ---- */
-  .main.app-bg{--paper:color-mix(in srgb, var(--paper-solid, #fff) var(--app-glass, 74%), transparent);}
-  .main.app-bg .kanban-col-body{background:color-mix(in srgb, var(--paper-solid, #fff) calc(var(--app-glass, 74%) - 12%), transparent);}
-  .main.app-bg .app-glass{backdrop-filter:blur(18px) saturate(1.1); -webkit-backdrop-filter:blur(18px) saturate(1.1);}
-  .main.app-bg .page-head > div:first-child{background:color-mix(in srgb, var(--paper-solid, #fff) 80%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    padding:12px 22px 12px 20px; border-radius:22px; border:1px solid color-mix(in srgb, var(--paper-solid, #fff) 70%, transparent); box-shadow:0 10px 30px -18px rgba(60,30,30,.35);}
-  .main.app-bg h2, .main.app-bg h3, .main.app-bg .section-title, .main.app-bg .fin-month-nav h2{text-shadow:0 0 10px var(--paper-solid, #fff), 0 0 4px var(--paper-solid, #fff), 0 0 2px var(--paper-solid, #fff);}
-  .main.app-bg input, .main.app-bg textarea, .main.app-bg select{background-color:var(--paper-solid, #fff);}
-  .main.app-bg .notif-bell-btn{background:color-mix(in srgb, var(--paper-solid, #fff) 82%, transparent); border-radius:999px;}
   .home-head h1{font-size:30px;}
   .home-head > div:first-child{background:color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     padding:12px 22px 12px 20px; border-radius:22px; border:1px solid color-mix(in srgb, var(--paper) 70%, transparent); box-shadow:0 10px 30px -18px rgba(60,30,30,.35);}
@@ -442,9 +433,14 @@
   .hw-cal{display:grid; grid-template-columns:repeat(7,1fr); gap:1px 2px; margin-top:6px; text-align:center; font-size:10.5px; color:var(--ink);}
   .hw-M .hw-cal{font-size:12px; gap:2px 6px;}
   .hw-cal-h{font-size:9px; font-weight:700; color:var(--ink-faint);}
-  .hw-cal-d{position:relative; line-height:18px; border-radius:50%;}
-  .hw-cal-d.is-today{background:var(--magenta); color:#fff; font-weight:700;}
-  .hw-cal-d.has-dl::after, .hw-cal-d.has-tk::after{content:''; position:absolute; left:50%; bottom:-1px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--magenta);}
+  .hw-cal-d{position:relative; display:flex; align-items:center; justify-content:center; min-height:20px;}
+  .hw-cal-d b{display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; font-weight:500;}
+  .hw-cal-d.is-today b{background:var(--magenta); color:#fff; font-weight:700;}
+  .hw-cal-d.has-dl::after, .hw-cal-d.has-tk::after{content:''; position:absolute; left:50%; bottom:-3px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--magenta);}
+  .hw-L .hw-cal, .hw-W .hw-cal{flex:1; grid-auto-rows:1fr; font-size:14px; gap:4px 8px; align-items:center;}
+  .hw-L .hw-cal-h, .hw-W .hw-cal-h{font-size:11px; align-self:end;}
+  .hw-L .hw-cal-d b, .hw-W .hw-cal-d b{width:30px; height:30px;}
+  .hw-M .hw-cal-d b{width:22px; height:22px;}
   .hw-cal-d.has-tk::after{background:var(--ink-faint);}
   .hw-time{flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; text-align:center;}
   .hw-time-t{font-family:var(--font-strong); font-size:52px; font-weight:500; letter-spacing:-.02em; color:var(--ink); line-height:1;}
@@ -2823,7 +2819,7 @@ function homeWidgetHtml(w){
       for(var b=0;b<startDow;b++) cells += '<span></span>';
       for(var dn=1; dn<=daysIn; dn++){
         var ci = y+'-'+('0'+(mo+1)).slice(-2)+'-'+('0'+dn).slice(-2);
-        cells += '<span class="hw-cal-d'+(ci===iso?' is-today':'')+(marks[ci]?' has-'+marks[ci]:'')+'">'+dn+'</span>';
+        cells += '<span class="hw-cal-d'+(ci===iso?' is-today':'')+(marks[ci]?' has-'+marks[ci]:'')+'"><b>'+dn+'</b></span>';
       }
       return '<span class="hw-kicker" data-route="agenda">📆 '+escapeHtml(today.toLocaleDateString('pt-BR',{month:'long'}).toUpperCase())+'</span><div class="hw-cal">'+cells+'</div>';
     case 'hora':
@@ -2908,48 +2904,16 @@ function homeGreeting(cfg){
 }
 
 /* ---------- tela ---------- */
-function applyHomeBg(main){
-  var cfg = homeCfg(), imgs = homeImgs();
-  if(!HOME_BGS.some(function(b){ return b.key===cfg.bg; })) cfg.bg = 'plain';
-  main.classList.add('home-bg');
-  main.setAttribute('data-home-bg', cfg.bg);
-  var BV = homeBgVars(cfg, imgs, {accent:homeCssColor('--magenta'), lil:homeCssColor('--lilac'), plum:homeCssColor('--plum')}, function(url){ main.style.setProperty('--home-img', 'url('+url+')'); });
-  Object.keys(BV).forEach(function(k){ main.style.setProperty(k, BV[k]); });
-  main.style.setProperty('--glass', (cfg.glass != null ? cfg.glass : 55) + '%');
-  main.style.setProperty('--app-glass', (cfg.appGlass != null ? cfg.appGlass : 74) + '%');
-}
-/* fundo do painel nas outras páginas, com efeito vidro */
-var _appGlassObs = null, _appGlassT = null;
-function appGlassTag(){
-  var root = document.getElementById('pageContent'); if(!root) return;
-  var main = document.getElementById('main'); if(!main || !main.classList.contains('app-bg')) return;
-  root.querySelectorAll('*').forEach(function(el){
-    if(el.classList.contains('app-glass')) return;
-    var cs = getComputedStyle(el), bg = cs.backgroundColor, m = bg.match(/rgba\([^)]*,\s*([\d.]+)\)$/);
-    if(!m || +m[1] === 0 || +m[1] >= 0.98) return;
-    if(el.offsetWidth * el.offsetHeight < 9000) return;
-    if(el.parentElement && el.parentElement.closest('.app-glass')) return;
-    el.classList.add('app-glass');
-  });
-}
-function setAppBg(main, on){
-  if(on){
-    applyHomeBg(main); main.classList.add('app-bg');
-    if(!_appGlassObs && window.MutationObserver){
-      _appGlassObs = new MutationObserver(function(){ clearTimeout(_appGlassT); _appGlassT = setTimeout(appGlassTag, 60); });
-      _appGlassObs.observe(document.getElementById('pageContent'), {childList:true, subtree:true});
-    }
-    setTimeout(appGlassTag, 30);
-  } else {
-    main.classList.remove('home-bg', 'app-bg'); main.removeAttribute('data-home-bg');
-  }
-}
 function renderDashboard(){
   var cfg = homeCfg(), imgs = homeImgs();
   var main = document.getElementById('main');
+  main.classList.add('home-bg');
+  main.setAttribute('data-home-bg', cfg.bg);
   if(cfg.sticker === undefined) cfg.sticker = cfg.stickers === false ? 'nenhum' : 'laco';
-  applyHomeBg(main);
-  main.classList.remove('app-bg');
+  if(!HOME_BGS.some(function(b){ return b.key===cfg.bg; })) cfg.bg = 'plain';
+  var BV = homeBgVars(cfg, imgs, {accent:homeCssColor('--magenta'), lil:homeCssColor('--lilac'), plum:homeCssColor('--plum')}, function(url){ main.style.setProperty('--home-img', 'url('+url+')'); });
+  Object.keys(BV).forEach(function(k){ main.style.setProperty(k, BV[k]); });
+  main.style.setProperty('--glass', (cfg.glass != null ? cfg.glass : 55) + '%');
 
   var hour = new Date().getHours(), hi = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   var name = getUserFirstName();
@@ -2973,8 +2937,6 @@ function renderDashboard(){
         (cfg.bgTint ? '<label class="home-switch"><input type="checkbox" id="homeTintInv" '+(cfg.bgTintInvert?'checked':'')+'/> inverter</label>' : '') +
         '<button class="home-chip" data-home-bg="image">trocar foto</button></div></div>' : '') +
       '<div class="home-ed-row"><span class="home-ed-t">Transparência</span><input type="range" min="20" max="95" value="'+(cfg.glass!=null?cfg.glass:55)+'" id="homeGlass" /></div>' +
-      '<div class="home-ed-row"><span class="home-ed-t">Em todo o app</span><div class="home-ed-opts"><label class="home-switch"><input type="checkbox" id="homeAppBg" '+(cfg.appBg!==false?'checked':'')+'/> usar este fundo em todas as páginas</label>' +
-        (cfg.appBg!==false ? '<span class="home-ed-g" style="margin-left:6px;">vidro das páginas</span><input type="range" min="35" max="95" value="'+(cfg.appGlass!=null?cfg.appGlass:74)+'" id="homeAppGlass" title="Mais pra esquerda: mais transparente" />' : '') + '</div></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Enfeite</span><div class="home-ed-opts">' + HOME_STICKERS.map(function(s){
         return '<button class="home-chip'+(cfg.sticker===s.key?' active':'')+'" data-home-sticker="'+s.key+'">'+(s.e?s.e+' ':'')+s.n+'</button>'; }).join('') +
         '<span class="home-emoji'+(cfg.sticker==='custom'?' active':'')+'"><input id="homeEmoji" type="text" maxlength="8" placeholder="seu emoji" value="'+escapeHtml(cfg.stickerCustom||'')+'" /><button class="home-chip" id="homeEmojiOk">usar</button></span>' +
@@ -3044,8 +3006,6 @@ function renderDashboard(){
   });
   document.getElementById('homeGlass').addEventListener('input', function(){ cfg.glass = +this.value; main.style.setProperty('--glass', cfg.glass + '%'); });
   document.getElementById('homeGlass').addEventListener('change', function(){ saveHome(); });
-  document.getElementById('homeAppBg').addEventListener('change', function(){ cfg.appBg = this.checked; rerender(); });
-  var agl = document.getElementById('homeAppGlass'); if(agl) agl.addEventListener('change', function(){ cfg.appGlass = +this.value; saveHome(); showToast('Pronto! Abra outra página pra ver o vidro ✨'); });
   document.querySelectorAll('[data-home-tone]').forEach(function(b){ b.addEventListener('click', function(){ cfg.bgTone = b.getAttribute('data-home-tone'); rerender(); }); });
   var pkEl = document.getElementById('homePatK');
   pkEl.addEventListener('change', function(){ cfg.patK = +pkEl.value / 100; rerender(); });
@@ -6408,7 +6368,7 @@ function render(){
   saveScrollY();
   renderNotifBell();
   var _mainEl = document.getElementById('main');
-  if(_mainEl && state.route !== 'dashboard') setAppBg(_mainEl, homeCfg().appBg !== false);
+  if(_mainEl && state.route !== 'dashboard'){ _mainEl.classList.remove('home-bg'); _mainEl.removeAttribute('data-home-bg'); }
   if(state.route==='dashboard') renderDashboard();
   else if(state.route==='prospects') renderProspects();
   else if(state.route==='jobs') renderJobs();
@@ -10406,7 +10366,6 @@ function themeVars(theme){
   // paper (cards, modais, sidebar) — sempre mais claro que o fundo
   var paperColor = bgDark ? adjustColor(theme.bg, 22) : lightenToWhite(theme.bg, 0.6);
   root.style.setProperty('--paper', paperColor);
-  root.style.setProperty('--paper-solid', paperColor);
 
   // acento
   root.style.setProperty('--magenta', theme.accent);
