@@ -2240,7 +2240,7 @@ function initCloudSync(){
       try{ previousUid = localStorage.getItem('studio_current_uid'); }catch(e){}
       if(user && previousUid && previousUid !== user.uid){
         // usuário diferente — limpa todos os dados locais
-        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
+        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
         keysToRemove.forEach(function(k){
           try{ localStorage.removeItem(k); }catch(e){}
         });
@@ -2338,13 +2338,13 @@ async function loadAll(){
       var hRef = cloudDb.collection('users').doc(cloudUser.uid).collection('settings');
       var hDoc = await hRef.doc('home').get();
       if(hDoc.exists && hDoc.data() && hDoc.data().cfg){ state.home = JSON.parse(hDoc.data().cfg); try{ localStorage.setItem('ugc_home_v1', hDoc.data().cfg); }catch(e3){} }
-      var iDoc = await hRef.doc('homeImages').get();
-      if(iDoc.exists && iDoc.data() && iDoc.data().data){ state.homeImages = JSON.parse(iDoc.data().data); try{ localStorage.setItem('ugc_home_images_v1', iDoc.data().data); }catch(e4){} }
+      await homeImagesCloudLoad();
     }catch(e){ /* painel ainda não personalizado */ }
     await loadAppearanceFromCloud();
     await loadNotebookFromCloud();
     await loadNotebookFontFromCloud();
     await loadPageStickersFromCloud();
+    homeLiveSync();
     await loadCalendarToken();
   }
 
@@ -2674,20 +2674,123 @@ function homeImgs(){
   }
   return state.homeImages;
 }
+/* ================================================================
+   PAINEL NA CONTA ☁️ — fundo e fotos do painel, uma imagem por documento
+   (antes iam todas juntas e, passando de ~1 MB, ficavam só no aparelho)
+   ================================================================ */
+var HOME_IMG_TS = 'ugc_home_images_ts', _homeLive = false;
+function homeImgCol(){ return (cloudUser && cloudDb) ? cloudDb.collection('users').doc(cloudUser.uid).collection('homeImages') : null; }
+function homeShrink(d, maxLen){
+  return new Promise(function(res){
+    if(!d || d.length <= maxLen) return res(d);
+    var img = new Image();
+    img.onload = function(){
+      var q = .72, s = 1, out = d;
+      for(var i = 0; i < 10 && out.length > maxLen; i++){
+        s *= .86; q = Math.max(.5, q - .04);
+        var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.width * s)); cv.height = Math.max(1, Math.round(img.height * s));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', q);
+      }
+      res(out.length <= maxLen ? out : null);
+    };
+    img.onerror = function(){ res(null); };
+    img.src = d;
+  });
+}
+function homeImgTs(){ try{ return +(localStorage.getItem(HOME_IMG_TS) || 0) || 0; }catch(e){ return 0; } }
+function homeImgSetLocal(imgs, ts){ try{ localStorage.setItem(HOME_IMG_KEY, JSON.stringify(imgs)); if(ts !== undefined) localStorage.setItem(HOME_IMG_TS, String(ts)); }catch(e){} }
+// envia as imagens (só as indicadas, ou todas) com a data da mudança
+async function homeImagesCloudSave(only, ts, legacy){
+  var col = homeImgCol(); if(!col) return;
+  var imgs = state.homeImages || {}; ts = ts || homeImgTs() || Date.now();
+  var keys = only || Object.keys(imgs), changed = false;
+  for(var i = 0; i < keys.length; i++){
+    var k = keys[i], d = imgs[k];
+    if(typeof d !== 'string' || !d){ try{ await col.doc(k).set({data:'', ts:ts}); }catch(e){} continue; }
+    var small = await homeShrink(d, 880000);
+    if(!small){ showToast('Uma imagem do painel ficou grande demais pra conta.'); continue; }
+    if(small !== d){ imgs[k] = small; changed = true; }
+    try{ await col.doc(k).set(legacy ? {data:small, ts:ts, legacy:true} : {data:small, ts:ts}); }catch(e){ console.error('Erro ao salvar imagem do painel:', e); }
+  }
+  if(changed) homeImgSetLocal(imgs);
+}
+// junta nuvem e aparelho por imagem: fica a mais nova; o que só existe no aparelho sobe pra conta
+async function homeImagesCloudLoad(){
+  var col = homeImgCol(); if(!col) return;
+  var local = null; try{ local = JSON.parse(localStorage.getItem(HOME_IMG_KEY) || 'null'); }catch(e){}
+  local = (local && typeof local === 'object') ? local : {};
+  var lts = homeImgTs(), cloud = {}, cts = {}, snap;
+  try{ snap = await col.get(); }catch(e){ return; }
+  var cleg = {};
+  snap.forEach(function(doc){ var x = doc.data() || {}; if(typeof x.data === 'string'){ cloud[doc.id] = x.data; cts[doc.id] = +x.ts || 0; if(x.legacy) cleg[doc.id] = 1; } });
+  var legacy = {}; // formato antigo (tudo num documento só): o que ainda não migrou vai pro formato novo
+  try{ var old = await cloudDb.collection('users').doc(cloudUser.uid).collection('settings').doc('homeImages').get();
+    if(old.exists && old.data() && old.data().data){ var o = JSON.parse(old.data().data) || {}; Object.keys(o).forEach(function(k){ if(!(k in cloud) && typeof o[k] === 'string' && o[k]){ cloud[k] = o[k]; cts[k] = 0; legacy[k] = 1; } }); } }catch(e){}
+  var out = {}, push = [], keys = {};
+  Object.keys(local).concat(Object.keys(cloud)).forEach(function(k){ keys[k] = 1; });
+  Object.keys(keys).forEach(function(k){
+    var hasL = typeof local[k] === 'string' && local[k], hasC = k in cloud;
+    // 1ª vez no formato novo: os dois lados são antigos e diferentes → não apaga o deste aparelho (a creator escolhe com "usar este visual")
+    if(hasL && hasC && !lts && (cleg[k] || legacy[k]) && cloud[k] !== local[k]){ out[k] = local[k]; return; }
+    if(hasC && (!hasL || cts[k] >= lts)){ if(cloud[k]){ out[k] = cloud[k]; if(legacy[k]) push.push(k); } }
+    else if(hasL){ out[k] = local[k]; if(!hasC || lts > cts[k]) push.push(k); }
+  });
+  if(JSON.stringify(out) !== JSON.stringify(local)){ try{ localStorage.setItem('ugc_home_images_backup', JSON.stringify(local)); }catch(e){} }
+  state.homeImages = out; homeImgSetLocal(out);
+  if(push.length) homeImagesCloudSave(push, lts || 1, !lts);
+}
+// "usar este visual em todos os aparelhos": manda painel, imagens, tema e fonte deste aparelho
+async function homePushEverywhere(){
+  if(!cloudUser || !cloudDb){ showToast('Entre na sua conta pra sincronizar 🌸'); return; }
+  var now = Date.now(); try{ localStorage.setItem(HOME_IMG_TS, String(now)); }catch(e){}
+  showToast('Enviando seu visual pra conta… ☁️');
+  try{ await cloudDb.collection('users').doc(cloudUser.uid).collection('settings').doc('home').set({cfg: JSON.stringify(state.home)}); }catch(e){ console.error(e); }
+  var col = homeImgCol(), cur = state.homeImages || {};
+  try{ var snap = await col.get(); snap.forEach(function(doc){ if(!(doc.id in cur)) doc.ref.set({data:'', ts:now}).catch(function(){}); }); }catch(e){}
+  await homeImagesCloudSave(Object.keys(cur), now);
+  var ap = {}; try{ var t = localStorage.getItem(THEME_STORE_KEY); if(t) ap.theme = t; var f = localStorage.getItem(FONT_STORE_KEY); if(f) ap.font = f; }catch(e){}
+  if(Object.keys(ap).length) saveAppearanceCloud(ap);
+  showToast('Pronto! Esse visual agora vale em todos os seus aparelhos 💗');
+}
+// ao vivo: mudou em outro aparelho, muda aqui sem recarregar
+function homeLiveSync(){
+  if(_homeLive || !cloudUser || !cloudDb) return; _homeLive = true;
+  var uref = cloudDb.collection('users').doc(cloudUser.uid);
+  uref.collection('settings').doc('home').onSnapshot(function(d){
+    if(d.metadata.hasPendingWrites || !d.exists || !d.data() || !d.data().cfg) return;
+    var cfg = d.data().cfg; if(cfg === JSON.stringify(state.home) || (typeof _homeEdit !== 'undefined' && _homeEdit)) return;
+    try{ state.home = JSON.parse(cfg); localStorage.setItem(HOME_KEY, cfg); }catch(e){ return; }
+    render();
+  }, function(){});
+  uref.collection('settings').doc('appearance').onSnapshot(function(d){
+    if(d.metadata.hasPendingWrites || !d.exists) return; var x = d.data() || {};
+    try{
+      if(x.theme && x.theme !== localStorage.getItem(THEME_STORE_KEY)){ localStorage.setItem(THEME_STORE_KEY, x.theme); applyTheme(JSON.parse(x.theme)); }
+      if(x.font && x.font !== localStorage.getItem(FONT_STORE_KEY)){ localStorage.setItem(FONT_STORE_KEY, x.font); applyFont(JSON.parse(x.font)); }
+    }catch(e){}
+  }, function(){});
+  homeImgCol().onSnapshot(function(snap){
+    if(snap.metadata.hasPendingWrites) return;
+    var imgs = state.homeImages || {}, lts = homeImgTs(), ch = false, maxTs = lts;
+    snap.docChanges().forEach(function(c){
+      var x = c.doc.data() || {}, ts = +x.ts || 0; if(ts <= lts || c.type === 'removed') return;
+      if(x.data){ if(imgs[c.doc.id] !== x.data){ imgs[c.doc.id] = x.data; ch = true; } } else if(c.doc.id in imgs){ delete imgs[c.doc.id]; ch = true; }
+      maxTs = Math.max(maxTs, ts);
+    });
+    if(ch){ state.homeImages = imgs; homeImgSetLocal(imgs, maxTs); render(); }
+  }, function(){});
+}
+
 var _homeSaveT = null;
 function saveHome(withImages){
   try{ localStorage.setItem(HOME_KEY, JSON.stringify(state.home)); }catch(e){}
-  if(withImages){ try{ localStorage.setItem(HOME_IMG_KEY, JSON.stringify(state.homeImages)); }catch(e){ showToast('Imagem grande demais pra salvar neste aparelho.'); } }
+  if(withImages){ try{ localStorage.setItem(HOME_IMG_TS, String(Date.now())); localStorage.setItem(HOME_IMG_KEY, JSON.stringify(state.homeImages)); }catch(e){ showToast('A imagem ficou grande pra este aparelho, mas vai pra sua conta.'); } }
   clearTimeout(_homeSaveT);
   _homeSaveT = setTimeout(function(){
     if(!cloudUser || !cloudDb) return;
     var ref = cloudDb.collection('users').doc(cloudUser.uid).collection('settings');
     ref.doc('home').set({cfg: JSON.stringify(state.home)}).catch(function(e){ console.error('Erro ao salvar painel:', e); });
-    if(withImages){
-      var payload = JSON.stringify(state.homeImages || {});
-      if(payload.length < 950000) ref.doc('homeImages').set({data: payload}).catch(function(e){ console.error('Erro ao salvar imagens do painel:', e); });
-      else showToast('As imagens ficaram pesadas e foram salvas só neste aparelho.');
-    }
+    if(withImages) homeImagesCloudSave();
   }, 600);
 }
 // reduz a imagem pra caber na nuvem (o banco aceita ~1MB por documento)
@@ -3073,7 +3176,7 @@ function renderDashboard(){
         '<button class="home-chip'+(cfg.appStyle==='pastas'?' active':'')+'" data-home-apps="pastas">📁 Pastas</button></div></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Frase</span><input type="text" id="homeQuote" maxlength="90" value="'+escapeHtml(cfg.quote||'')+'" placeholder="Sua intenção ou mantra" /></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Widgets</span><button class="btn btn-sm btn-primary" id="homeGallery">＋ adicionar widget</button></div>' +
-      '<div class="home-ed-row"><span class="home-ed-t"></span><button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
+      '<div class="home-ed-row"><span class="home-ed-t"></span><button class="btn btn-sm btn-ghost" id="homeSyncAll" title="Manda o painel, as imagens, o tema e as fontes deste aparelho pra sua conta">☁️ usar este visual em todos os aparelhos</button><button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
     '</div>';
   }
 
@@ -3169,6 +3272,10 @@ function renderDashboard(){
   });
   document.querySelectorAll('[data-home-del]').forEach(function(b){
     b.addEventListener('click', function(){ cfg.widgets.splice(+b.getAttribute('data-home-del'),1); rerender(); });
+  });
+  document.getElementById('homeSyncAll').addEventListener('click', function(){
+    if(!confirm('Usar o visual deste aparelho (painel, fundo, fotos, tema e fontes) em todos os seus aparelhos?')) return;
+    homePushEverywhere();
   });
   document.getElementById('homeReset').addEventListener('click', function(){
     if(!confirm('Voltar o painel ao modelo padrão? Suas fotos continuam salvas.')) return;
