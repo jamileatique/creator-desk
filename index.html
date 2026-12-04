@@ -463,6 +463,17 @@
   .hw-folder i{font-style:normal; font-size:17px; filter:saturate(.8);}
   .home-ed-g{font-size:11px; font-weight:600; color:var(--ink-faint); align-self:center; min-width:86px;}
 
+  .home-head h1 .home-fig{height:1.25em; width:auto; vertical-align:-0.28em; margin-left:2px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.15));}
+  .hw-bow .home-fig{display:block; width:58px; height:58px; object-fit:contain;}
+  .home-fig-pick{flex:1; min-width:0;}
+  .home-fig-tabs{display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; scrollbar-width:thin;}
+  .home-fig-tabs .home-chip{flex:0 0 auto;}
+  .home-fig-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; max-height:220px; overflow-y:auto; padding:4px 2px;}
+  .home-fig-item{border:1.5px solid transparent; background:rgba(255,255,255,.45); border-radius:12px; padding:5px; cursor:pointer; aspect-ratio:1; display:flex; align-items:center; justify-content:center;}
+  .home-fig-item img{max-width:100%; max-height:100%; object-fit:contain;}
+  .home-fig-item:hover{border-color:var(--line);}
+  .home-fig-item.active{border-color:var(--magenta); background:rgba(255,255,255,.8);}
+  .home-fig-load{font-size:12.5px; color:var(--ink-soft); margin:4px 0;}
   .hw-bow{position:absolute; top:-18px; right:-10px; font-size:38px; transform:rotate(14deg); z-index:2; filter:drop-shadow(0 3px 4px rgba(0,0,0,.12)); pointer-events:none;}
   .hw-kicker{font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--magenta-deep);}
   .hw-bignum{font-family:var(--font-strong); font-size:54px; line-height:1; color:var(--ink); margin:4px 0 10px; font-weight:500;}
@@ -3119,12 +3130,23 @@ function homeBgVars(cfg, imgs, col, onImg){
   }
   return V;
 }
+var _homeFigTried = false, _homeFigPack = null;
 function homeStickerEmoji(cfg){
-  return cfg.sticker === 'custom' ? cfg.stickerCustom : (HOME_STICKERS.filter(function(s){ return s.key===cfg.sticker; })[0] || {}).e;
+  if(cfg.sticker === 'nenhum') return '';
+  if(cfg.sticker === 'fig'){
+    var src = stkSrc(cfg.stickerFig);
+    if(!src){
+      if(String(cfg.stickerFig || '').indexOf('my:') === 0 && !_homeFigTried){ _homeFigTried = true; stkLoadMine().then(function(){ if(state.route === 'dashboard') renderDashboard(); }); }
+      return '';
+    }
+    return '<img class="home-fig" src="'+escapeHtml(src)+'" alt="" draggable="false">';
+  }
+  var e = cfg.sticker === 'custom' ? cfg.stickerCustom : (HOME_STICKERS.filter(function(s){ return s.key===cfg.sticker; })[0] || {}).e;
+  return escapeHtml(e || '✨');
 }
 function homeGreeting(cfg){
   var hour = new Date().getHours(), hi = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite', name = getUserFirstName();
-  return hi + (name ? ', ' + escapeHtml(name) : '') + ' ' + (homeStickerEmoji(cfg) || '✨');
+  return hi + (name ? ', ' + escapeHtml(name) : '') + ' ' + homeStickerEmoji(cfg);
 }
 
 /* ---------- tela ---------- */
@@ -3152,7 +3174,7 @@ function renderDashboard(){
 
   var hour = new Date().getHours(), hi = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   var name = getUserFirstName();
-  var greetE = (cfg.sticker === 'custom' ? cfg.stickerCustom : (HOME_STICKERS.filter(function(s){ return s.key===cfg.sticker; })[0] || {}).e) || '✨';
+  var greetE = homeStickerEmoji(cfg);
   var html = '<div class="page-head home-head"><div><h1>'+hi+(name?', '+escapeHtml(name):'')+' '+greetE+'</h1><p class="page-sub">Seu cantinho de organização.</p></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn home-glass-btn" id="homeEdit">'+(_homeEdit?'✓ Pronto':'✏️ Personalizar')+'</button>' +
     '<button class="btn btn-primary" id="btnNewJobTop"><span>+</span> Novo trabalho</button></div></div>';
@@ -3176,7 +3198,9 @@ function renderDashboard(){
       '<div class="home-ed-row"><span class="home-ed-t">Enfeite</span><div class="home-ed-opts">' + HOME_STICKERS.map(function(s){
         return '<button class="home-chip'+(cfg.sticker===s.key?' active':'')+'" data-home-sticker="'+s.key+'">'+(s.e?s.e+' ':'')+s.n+'</button>'; }).join('') +
         '<span class="home-emoji'+(cfg.sticker==='custom'?' active':'')+'"><input id="homeEmoji" type="text" maxlength="8" placeholder="seu emoji" value="'+escapeHtml(cfg.stickerCustom||'')+'" /><button class="home-chip" id="homeEmojiOk">usar</button></span>' +
+        '<button class="home-chip'+(cfg.sticker==='fig'?' active':'')+'" id="homeFigBtn">🖼️ Figurinha</button>' +
       '</div></div>' +
+      (cfg.sticker === 'fig' || _homeFigPack ? '<div class="home-ed-row"><span class="home-ed-t">Figurinha</span><div class="home-fig-pick" id="homeFigPick"><p class="home-fig-load">Carregando figurinhas… 🌸</p></div></div>' : '') +
       '<div class="home-ed-row"><span class="home-ed-t">Atalhos</span><div class="home-ed-opts">' +
         '<button class="home-chip'+(cfg.appStyle!=='pastas'?' active':'')+'" data-home-apps="icones">Ícones</button>' +
         '<button class="home-chip'+(cfg.appStyle==='pastas'?' active':'')+'" data-home-apps="pastas">📁 Pastas</button></div></div>' +
@@ -3190,7 +3214,7 @@ function renderDashboard(){
   cfg.widgets.forEach(function(w, i){
     var def = HOME_WIDGETS[w.id]; if(!def) return;
     if(def.sizes.indexOf(w.size) === -1) w.size = def.sizes[0];
-    var stk = cfg.sticker === 'custom' ? cfg.stickerCustom : (HOME_STICKERS.filter(function(s){ return s.key===cfg.sticker; })[0] || {}).e;
+    var stk = homeStickerEmoji(cfg);
     var bow = stk && (i === 2 || i === 6) ? '<span class="hw-bow" aria-hidden="true">'+stk+'</span>' : '';
     html += '<section class="hw hw-'+w.size+' hw-t-'+w.id+'" data-home-w="'+i+'">' + bow + '<div class="hw-in">' + homeWidgetHtml(w) + '</div>' +
       (_homeEdit ? '<div class="hw-tools">' +
@@ -3258,7 +3282,27 @@ function renderDashboard(){
   }
   document.getElementById('homeEmojiOk').addEventListener('click', useEmoji);
   document.getElementById('homeEmoji').addEventListener('keydown', function(e){ if(e.key === 'Enter') useEmoji(); });
-  document.querySelectorAll('[data-home-sticker]').forEach(function(b){ b.addEventListener('click', function(){ cfg.sticker = b.getAttribute('data-home-sticker'); rerender(); }); });
+  document.querySelectorAll('[data-home-sticker]').forEach(function(b){ b.addEventListener('click', function(){ cfg.sticker = b.getAttribute('data-home-sticker'); _homeFigPack = null; rerender(); }); });
+  document.getElementById('homeFigBtn').addEventListener('click', function(){ _homeFigPack = _homeFigPack || (String(cfg.stickerFig||'').indexOf('my:') === 0 ? 'mine' : '_first'); rerender(); });
+  var figBox = document.getElementById('homeFigPick');
+  if(figBox) Promise.all([stkLoadLib(), stkLoadMine()]).then(function(r){
+    if(!document.body.contains(figBox)) return;
+    var packs = (r[0] && r[0].packs || []).filter(function(p){ return p.items && p.items.length; }), mine = r[1] || [];
+    if(!_homeFigPack || _homeFigPack === '_first'){
+      var curF = String(cfg.stickerFig||'').replace(/^lib:/, '');
+      var hit = packs.filter(function(p){ return p.items.some(function(it){ return it.f === curF; }); })[0];
+      _homeFigPack = hit ? hit.id : (packs[0] ? packs[0].id : 'mine');
+    }
+    var tabs = packs.map(function(p){ return '<button class="home-chip'+(_homeFigPack===p.id?' active':'')+'" data-fig-pack="'+escapeHtml(p.id)+'">'+escapeHtml((p.emoji?p.emoji+' ':'')+p.name)+'</button>'; }).join('') +
+      '<button class="home-chip'+(_homeFigPack==='mine'?' active':'')+'" data-fig-pack="mine">💖 Minhas</button>';
+    var items = _homeFigPack === 'mine' ? mine.map(function(m){ return {ref:'my:'+m.id, src:m.data}; })
+      : ((packs.filter(function(p){ return p.id === _homeFigPack; })[0] || {items:[]}).items.map(function(it){ return {ref:'lib:'+it.f, src:STK_DIR + it.f}; }));
+    figBox.innerHTML = '<div class="home-fig-tabs">' + tabs + '</div><div class="home-fig-grid">' +
+      (items.length ? items.map(function(it){ return '<button type="button" class="home-fig-item'+(cfg.sticker==='fig' && cfg.stickerFig===it.ref?' active':'')+'" data-fig-ref="'+escapeHtml(it.ref)+'"><img src="'+escapeHtml(it.src)+'" alt="" loading="lazy" draggable="false"></button>'; }).join('')
+        : '<p class="home-fig-load">Nenhuma figurinha aqui ainda. Suba as suas pelo 💖 Decorar.</p>') + '</div>';
+    figBox.querySelectorAll('[data-fig-pack]').forEach(function(b){ b.addEventListener('click', function(){ _homeFigPack = b.getAttribute('data-fig-pack'); rerender(); }); });
+    figBox.querySelectorAll('[data-fig-ref]').forEach(function(b){ b.addEventListener('click', function(){ cfg.sticker = 'fig'; cfg.stickerFig = b.getAttribute('data-fig-ref'); rerender(); }); });
+  });
   document.querySelectorAll('[data-home-apps]').forEach(function(b){ b.addEventListener('click', function(){ cfg.appStyle = b.getAttribute('data-home-apps'); rerender(); }); });
   document.getElementById('homeQuote').addEventListener('change', function(){ cfg.quote = this.value.trim(); rerender(); });
   document.querySelectorAll('[data-home-add]').forEach(function(b){
