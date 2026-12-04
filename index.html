@@ -737,7 +737,8 @@
   .planner-view-btn.active{background:var(--magenta); border-color:var(--magenta); color:#fff;}
 
   .daily-planner{display:flex; flex-direction:column; gap:18px;}
-  .daily-nav{display:flex; align-items:center; gap:12px; margin-bottom:4px;}
+  .daily-nav{display:flex; align-items:center; gap:12px; margin-bottom:4px; flex-wrap:wrap;}
+  .dp-decor-btn{margin-left:auto;}
   .daily-nav-date{font-family:var(--font-display); font-size:22px; font-weight:600; min-width:220px;}
   .daily-nav-sub{font-size:13px; color:var(--ink-soft);}
 
@@ -1137,7 +1138,7 @@
     .sidebar.open{transform:translateX(0);}
     .main{padding:20px 16px 60px;}
     .mobile-bar{display:flex !important;}
-    .topbar{display:none;}
+    .topbar{display:none !important;}
     .field-row,.field-row-3{grid-template-columns:1fr;}
     .check-add-row{flex-wrap:wrap;}
     .week-col{flex:0 0 86%; min-width:0; max-width:none; scroll-snap-align:center;}
@@ -1439,6 +1440,61 @@
   .nb-todo.done .nb-box::after{content:'✓'; color:#fff; font-size:.6em; position:absolute; left:.12em; top:-.15em; font-family:sans-serif; text-decoration:none;}
   .nb-sheet canvas{position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; touch-action:auto;}
   .nb-mode-draw canvas{pointer-events:auto; touch-action:pan-y; cursor:crosshair;}
+  /* ---- figurinhas 🩷 ---- */
+  .stk-host{position:relative;}
+  .stk-layer{position:absolute; inset:0; z-index:4; pointer-events:none;}
+  .stk{position:absolute; transform:translate(-50%,-50%) rotate(var(--r,0deg)); pointer-events:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
+  .stk img{display:block; width:100%; height:auto; pointer-events:none; -webkit-user-drag:none; filter:drop-shadow(0 1px 1.5px rgba(60,30,30,.16));}
+  .stk-ph{width:100%; border-radius:10px; background:rgba(142,59,82,.08);}
+  .stk-layer.editing .stk{pointer-events:auto; cursor:grab; touch-action:none;}
+  .stk-layer.editing .stk:active{cursor:grabbing;}
+  .stk.sel{outline:1.5px dashed var(--magenta); outline-offset:4px;}
+  .stk-h{position:absolute; width:28px; height:28px; border-radius:50%; background:#fff; border:1.5px solid var(--magenta); color:var(--magenta-deep); display:none; align-items:center; justify-content:center; font-size:14px; line-height:1; box-shadow:0 2px 6px rgba(0,0,0,.15); touch-action:none;}
+  .stk.sel .stk-h{display:flex;}
+  .stk-rot{top:-18px; right:-18px; cursor:alias;}
+  .stk-size{bottom:-18px; right:-18px; cursor:nwse-resize;}
+  .stk-bar{position:absolute; transform:translate(-50%,-100%); display:flex; gap:2px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px; box-shadow:0 6px 18px rgba(60,30,30,.14); pointer-events:auto; z-index:100000; white-space:nowrap; font-family:var(--font-body);}
+  .stk-bar.below{transform:translate(-50%,0);}
+  .stk-bar button{border:0; background:transparent; padding:6px 10px; border-radius:999px; font-size:12.5px; cursor:pointer; color:var(--ink); font-family:inherit;}
+  .stk-bar button:hover{background:var(--magenta-tint);}
+  .stk-decorating{outline:1.5px dashed color-mix(in srgb, var(--magenta) 45%, transparent); outline-offset:6px; border-radius:var(--radius-m,14px);}
+  .nb-sheet.stk-decorating{outline:none;}
+  .stk-drawer{position:fixed; right:18px; top:84px; bottom:18px; width:330px; z-index:950; background:var(--paper); border:1px solid var(--line); border-radius:22px; box-shadow:0 18px 50px rgba(60,30,30,.18); display:flex; flex-direction:column; overflow:hidden; animation:stkIn .18s ease;}
+  @keyframes stkIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .stk-dh{display:flex; align-items:center; gap:8px; padding:14px 16px 8px;}
+  .stk-dh b{font-family:'Fraunces',serif; font-size:18px; color:var(--magenta-deep); font-weight:600;}
+  .stk-dh{flex-wrap:wrap;}
+  .stk-dh-sub{order:3; width:100%; font-size:12px; color:var(--ink-faint); margin-top:-2px;}
+  .stk-close{margin-left:auto; border:0; background:var(--magenta-tint); color:var(--magenta-deep); width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:13px;}
+  .stk-tabs{display:flex; flex-wrap:wrap; gap:6px; padding:4px 14px 10px; max-height:104px; overflow-y:auto; flex-shrink:0; border-bottom:1px solid var(--line); position:relative;}
+  .stk-tabs::-webkit-scrollbar{display:none;}
+  .stk-tab{flex-shrink:0; border:1px solid var(--line); background:transparent; color:var(--ink-soft); padding:5px 10px; border-radius:999px; font-size:12.5px; cursor:pointer; font-family:var(--font-body);}
+  .stk-tab.active{background:var(--magenta); border-color:var(--magenta); color:#fff;}
+  .stk-grid{flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); gap:8px; padding:10px 14px 14px; align-content:start;}
+  .stk-item{position:relative; aspect-ratio:1; border:1px solid transparent; background:color-mix(in srgb, var(--magenta-tint) 45%, transparent); border-radius:14px; padding:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform .12s, border-color .12s;}
+  .stk-item:hover{transform:scale(1.04); border-color:var(--magenta);}
+  .stk-item img{max-width:100%; max-height:100%; object-fit:contain; pointer-events:none;}
+  .stk-item.manage{border-color:#d9a3b2;}
+  .stk-x{position:absolute; top:-5px; right:-5px; width:22px; height:22px; border-radius:50%; background:#C0392B; color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center;}
+  .stk-empty{grid-column:1/-1; text-align:center; color:var(--ink-soft); font-size:13.5px; line-height:1.55; padding:22px 8px;}
+  .stk-empty small{color:var(--ink-faint);}
+  .stk-foot{display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px 14px; border-top:1px solid var(--line);}
+  .nb-stk-hint{font-size:12.5px; color:var(--ink-faint);}
+  @media (min-width:901px){ body.stk-open .main{padding-right:376px;} }
+  @media (max-width:900px){
+    .stk-drawer{left:0; right:0; bottom:0; top:auto; width:auto; height:min(46vh, 420px); border-radius:22px 22px 0 0; border-bottom:0;}
+    .stk-grid{grid-template-columns:repeat(auto-fill, minmax(78px, 1fr));}
+    body.stk-open .main{padding-bottom:calc(min(46vh, 420px) + 24px);}
+  }
+  @media (max-width:520px){ .stk-bar button{padding:6px 8px;} }
+  .stk-fab{position:fixed; right:22px; bottom:22px; z-index:960; height:50px; padding:0 20px 0 16px; border-radius:999px; border:0; background:var(--magenta); color:#fff; font-family:var(--font-body); font-size:14px; font-weight:600; display:flex; align-items:center; gap:7px; cursor:pointer; box-shadow:0 10px 26px rgba(142,59,82,.32); transition:right .2s ease, bottom .2s ease, transform .12s;}
+  .stk-fab:hover{transform:translateY(-1px);} .stk-fab[hidden]{display:none;}
+  .stk-fab.on{background:var(--magenta-deep);}
+  #modalRoot:not(:empty) ~ .stk-fab, #notifPanelRoot:not(:empty) ~ .stk-fab{display:none;}
+  @media (min-width:901px){ body.stk-open .stk-fab{right:368px;} }
+  @media (max-width:900px){ .stk-fab{right:16px; bottom:16px; height:48px;} body.stk-open .stk-fab{bottom:calc(min(46vh, 420px) + 12px);} body.stk-open .main{padding-bottom:calc(min(46vh, 420px) + 24px);} }
+  @media print{ .stk-fab, .stk-drawer{display:none !important;} }
+
   @media (max-width:640px){ .nb-sheet{--nb-lh:calc(var(--nb-size) * 1.32);} .nb-text{font-size:calc(var(--nb-size) * .82);} }
   .nb-foot{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:12px; color:var(--ink-faint);}
   @media (max-width:900px){
@@ -2170,7 +2226,7 @@ function initCloudSync(){
       try{ previousUid = localStorage.getItem('studio_current_uid'); }catch(e){}
       if(user && previousUid && previousUid !== user.uid){
         // usuário diferente — limpa todos os dados locais
-        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
+        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
         keysToRemove.forEach(function(k){
           try{ localStorage.removeItem(k); }catch(e){}
         });
@@ -2274,6 +2330,7 @@ async function loadAll(){
     await loadAppearanceFromCloud();
     await loadNotebookFromCloud();
     await loadNotebookFontFromCloud();
+    await loadPageStickersFromCloud();
     await loadCalendarToken();
   }
 
@@ -4017,14 +4074,15 @@ function renderChecklist(){
   document.getElementById('pageContent').innerHTML = html;
 
   document.getElementById('btnViewWeekly').addEventListener('click', function(){
-    state.plannerView = 'weekly';
+    state.plannerView = 'weekly'; _dpDecor = false; _pgDecor = false; stkCloseDrawer();
     renderChecklist();
   });
   document.getElementById('btnViewDaily').addEventListener('click', function(){
-    state.plannerView = 'daily';
+    state.plannerView = 'daily'; _dpDecor = false; _pgDecor = false; stkCloseDrawer();
     renderChecklist();
   });
 
+  window._stkLastWhere = 'checklist|' + state.plannerView; stkMountPage(); stkFabUpdate();
   if(state.plannerView==='daily'){
     renderDailyPlanner();
   } else {
@@ -4108,6 +4166,7 @@ function savePlannerData(dayIso, data){
   saveKey(STORE.planner, state.planner);
 }
 
+var _dpDecor = false;
 function renderDailyPlanner(){
   var wrap = document.getElementById('plannerContent');
   var dayIso = getPlannerDay();
@@ -4211,6 +4270,13 @@ function renderDailyPlanner(){
 
   wrap.innerHTML = html;
 
+  // figurinhas do dia 🩷
+  var dpTmp = [];
+  stkMount(wrap.querySelector('.daily-planner'), {
+    list:function(){ var cur = state.planner[dayIso]; return (cur && Array.isArray(cur.stickers)) ? cur.stickers : dpTmp; },
+    save:function(){ var cur = getPlannerData(dayIso), arr = (cur && Array.isArray(cur.stickers)) ? cur.stickers : dpTmp, nx = {}; for(var k in cur) nx[k] = cur[k]; nx.stickers = arr; savePlannerData(dayIso, nx); },
+    editing:_dpDecor, defW:.13});
+
   // nav
   document.getElementById('dpPrev').addEventListener('click', function(){
     var d2 = new Date(getPlannerDay()+"T00:00:00");
@@ -4228,8 +4294,9 @@ function renderDailyPlanner(){
   // salvar frase e prioridades com debounce
   function saveDailyData(){
     var d2 = getPlannerDay();
-    var cur = getPlannerData(d2);
-    savePlannerData(d2, {
+    var cur = getPlannerData(d2), keep = {};
+    for(var k in cur) keep[k] = cur[k];
+    savePlannerData(d2, Object.assign(keep, {
       phrase: document.getElementById('dpPhrase').value,
       p1: document.getElementById('dpP1').value,
       p2: document.getElementById('dpP2').value,
@@ -4237,7 +4304,7 @@ function renderDailyPlanner(){
       p1done: cur.p1done||false,
       p2done: cur.p2done||false,
       p3done: cur.p3done||false
-    });
+    }));
   }
   ['dpPhrase','dpP1','dpP2','dpP3'].forEach(function(id){
     var el = document.getElementById(id);
@@ -6428,6 +6495,8 @@ function render(){
     return;
   }
   saveScrollY();
+  var _stkWhere = state.route + '|' + (state.route === 'checklist' ? state.plannerView : '');
+  if(_stkWhere !== window._stkLastWhere){ window._stkLastWhere = _stkWhere; _pgDecor = false; _dpDecor = false; _stkSel = null; if(_nbMode === 'stickers') _nbMode = 'write'; stkCloseDrawer(); }
   renderNotifBell();
   var _mainEl = document.getElementById('main');
   if(_mainEl && state.route !== 'dashboard') setAppBg(_mainEl, homeCfg().appBg !== false);
@@ -6449,6 +6518,9 @@ function render(){
   else if(state.route==='secretary') renderSecretary();
   else if(state.route==='assistant') renderAssistant();
   else if(state.route==='theme') renderTheme();
+  stkMountPage();
+  if(!(_stkCtx && _stkCtx.layer.isConnected && _stkCtx.cfg.editing)) stkCloseDrawer();
+  stkFabUpdate();
   restoreScrollY();
 }
 
@@ -9465,7 +9537,7 @@ function renderNotebook(){
   h += '<section class="nb-main">' +
     '<div class="nb-titlebar"><button class="nb-emoji" id="nbEmoji" title="Trocar emoji">'+escapeHtml(pg.emoji||'📄')+'</button><input id="nbTitle" type="text" value="'+escapeHtml(pg.title||'')+'" placeholder="Título da página" /><button class="btn btn-sm btn-ghost" id="nbDel" title="Excluir página">🗑️</button></div>' +
     '<div class="nb-toolbar">' +
-      '<div class="cp-seg"><button class="'+(_nbMode==='write'?'active':'')+'" data-nb-mode="write">✏️ Escrever</button><button class="'+(_nbMode==='draw'?'active':'')+'" data-nb-mode="draw">🖊️ Desenhar</button></div>' +
+      '<div class="cp-seg"><button class="'+(_nbMode==='write'?'active':'')+'" data-nb-mode="write">✏️ Escrever</button><button class="'+(_nbMode==='draw'?'active':'')+'" data-nb-mode="draw">🖊️ Desenhar</button><button class="'+(_nbMode==='stickers'?'active':'')+'" data-nb-mode="stickers">🩷 Figurinhas</button></div>' +
       '<div class="nb-tools" id="nbWriteTools"'+(_nbMode==='write'?'':' hidden')+'>' +
         '<select id="nbFont" aria-label="Fonte">'+nbFontList().map(function(x){ return '<option value="'+x.key+'"'+(x.key===pg.font?' selected':'')+' style="font-family:'+x.css.replace(/"/g,"'")+'">'+escapeHtml(x.name)+'</option>'; }).join('')+'<option value="__add">➕ usar a minha letra (arquivo de fonte)…</option></select>' +
         '<button class="nb-tb" data-nb-cmd="h2" title="Título">T</button><button class="nb-tb" data-nb-cmd="bold" title="Negrito"><b>N</b></button>' +
@@ -9478,6 +9550,10 @@ function renderNotebook(){
         '<span class="nb-sep"></span>' + [['pen','🖊️','Caneta'],['marker','🖍️','Marca-texto'],['eraser','🧽','Borracha']].map(function(t){ return '<button class="nb-tb'+(_nbPen.tool===t[0]?' active':'')+'" data-nb-tool="'+t[0]+'" title="'+t[2]+'">'+t[1]+'</button>'; }).join('') +
         '<select id="nbSize" aria-label="Espessura">'+[[2,'fina'],[3,'média'],[6,'grossa'],[12,'extra']].map(function(s){ return '<option value="'+s[0]+'"'+(_nbPen.size===s[0]?' selected':'')+'>'+s[1]+'</option>'; }).join('')+'</select>' +
         '<button class="nb-tb" id="nbUndo" title="Desfazer">↶</button><button class="nb-tb" id="nbClearInk" title="Apagar desenho">🗑️</button>' +
+      '</div>' +
+      '<div class="nb-tools" id="nbStkTools"'+(_nbMode==='stickers'?'':' hidden')+'>' +
+        '<button class="btn btn-sm btn-primary" id="nbStkOpen">📚 Abrir figurinhas</button>' +
+        '<span class="nb-stk-hint">Arraste pra mover · ⟳ gira · ⤡ muda o tamanho</span>' +
       '</div>' +
       '<select id="nbPaper" aria-label="Papel" class="nb-paper-sel">'+NB_PAPERS.map(function(x){ return '<option value="'+x.key+'"'+(x.key===(pg.paper||'lines')?' selected':'')+'>'+x.name+'</option>'; }).join('')+'</select>' +
     '</div>' +
@@ -9507,7 +9583,14 @@ function nbBind(pg){
     if(!confirm('Excluir esta página do caderno?')) return;
     nb().pages = nb().pages.filter(function(p){ return p.id!==pg.id; }); delete nbInk()[pg.id]; saveNotebookInk(pg.id); _nbPage = null; saveNotebook(); renderNotebook();
   });
-  document.querySelectorAll('[data-nb-mode]').forEach(function(b){ b.addEventListener('click', function(){ _nbMode = b.getAttribute('data-nb-mode'); renderNotebook(); }); });
+  document.querySelectorAll('[data-nb-mode]').forEach(function(b){ b.addEventListener('click', function(){
+    _nbMode = b.getAttribute('data-nb-mode'); _stkSel = null;
+    if(_nbMode !== 'stickers') stkCloseDrawer();
+    renderNotebook();
+    if(_nbMode === 'stickers') stkOpenDrawer();
+  }); });
+  var nbStkOpen = document.getElementById('nbStkOpen'); if(nbStkOpen) nbStkOpen.addEventListener('click', stkOpenDrawer);
+  stkMount(sheet, {list:function(){ if(!Array.isArray(pg.stickers)) pg.stickers = []; return pg.stickers; }, save:function(){ nbTouch(pg); }, editing:_nbMode === 'stickers', defW:.2});
   document.getElementById('nbPaper').addEventListener('change', function(){ pg.paper = this.value; nbTouch(pg); sheet.className = sheet.className.replace(/nb-paper-\w+/, 'nb-paper-'+this.value); });
   document.getElementById('nbFont').addEventListener('change', function(){
     if(this.value === '__add'){ this.value = pg.font || 'caveat'; nbPickMyFont(function(){ pg.font = 'minha'; nbTouch(pg); renderNotebook(); }); return; }
@@ -9594,6 +9677,409 @@ function nbNewTodo(){ var n = document.createElement('div'); n.className = 'nb-t
 function nbCaret(el, atEnd){ var r = document.createRange(), s = window.getSelection(); r.selectNodeContents(el); r.collapse(!atEnd); s.removeAllRanges(); s.addRange(r); }
 
 
+/* ================================================================
+   FIGURINHAS 🩷 — biblioteca do app (arquivos em /figurinhas/) + as da creator (Firestore)
+   Posições guardadas em "larguras" do quadro (x, y, w = fração da largura),
+   então a figurinha fica no mesmo lugar em qualquer tamanho de tela.
+   ================================================================ */
+var STK_DIR = 'figurinhas/', STK_MAX_MINE = 600;
+var _stkLib = null, _stkMine = null, _stkMineUid = null, _stkMineLoading = null;
+var _stkTab = null, _stkManage = false, _stkCtx = null, _stkSel = null, _stkBusy = false, _stkDragging = false;
+
+function stkLoadLib(){
+  if(_stkLib) return Promise.resolve(_stkLib);
+  return fetch(STK_DIR + 'index.json', {cache:'no-cache'})
+    .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+    .then(function(j){ _stkLib = (j && Array.isArray(j.packs)) ? j : {packs:[]}; return _stkLib; });
+}
+function stkLoadMine(){
+  var u = cloudUser ? cloudUser.uid : '_local';
+  if(_stkMineUid !== u){ _stkMine = null; _stkMineUid = u; _stkMineLoading = null; }
+  if(_stkMine) return Promise.resolve(_stkMine);
+  if(_stkMineLoading) return _stkMineLoading;
+  var r = nbRef();
+  if(!r){ _stkMine = []; return Promise.resolve(_stkMine); }
+  _stkMineLoading = r.collection('stickers').get().then(function(s){
+    var a = [];
+    s.forEach(function(d){ var x = d.data(); if(x && typeof x.data === 'string' && x.data.indexOf('data:image/') === 0) a.push({id:d.id, name:x.name||'', pack:x.pack||'Minhas', data:x.data, w:+x.w||200, h:+x.h||200, at:+x.createdAt||0}); });
+    a.sort(function(p, q){ return (p.at - q.at) || p.name.localeCompare(q.name); });
+    _stkMine = a; _stkMineLoading = null; return a;
+  }).catch(function(e){ console.error('Erro ao carregar figurinhas:', e); _stkMineLoading = null; return []; });
+  return _stkMineLoading;
+}
+function stkMineById(id){ return (_stkMine || []).filter(function(x){ return x.id === id; })[0]; }
+function stkSrc(ref){
+  ref = String(ref || '');
+  if(ref.indexOf('lib:') === 0){ var p = ref.slice(4); return /^[\w\-\/.]+$/.test(p) && p.indexOf('..') < 0 ? STK_DIR + p : ''; }
+  if(ref.indexOf('my:') === 0){ var m = stkMineById(ref.slice(3)); return m ? m.data : ''; }
+  return '';
+}
+function stkNum(v, d){ v = +v; return isFinite(v) ? v : d; }
+
+/* ---- camada de figurinhas por cima de um quadro (Caderno, dia do Planner) ---- */
+function stkMount(host, cfg){
+  host.classList.add('stk-host');
+  var layer = null;
+  for(var i = 0; i < host.children.length; i++){ if(host.children[i].classList.contains('stk-layer')){ layer = host.children[i]; break; } }
+  if(!layer){ layer = document.createElement('div'); layer.className = 'stk-layer'; host.appendChild(layer); }
+  var ctx = {host:host, layer:layer, cfg:cfg};
+  layer._stkCtx = ctx;
+  if(!host._stkRO && typeof ResizeObserver !== 'undefined'){
+    host._stkW = host.clientWidth;
+    host._stkRO = new ResizeObserver(function(){ var c = layer._stkCtx; if(!c || _stkDragging || !layer.isConnected || host.clientWidth === host._stkW) return; host._stkW = host.clientWidth; stkDraw(c); });
+    host._stkRO.observe(host);
+  }
+  layer.classList.toggle('editing', !!cfg.editing);
+  host.classList.toggle('stk-decorating', !!cfg.editing);
+  if(cfg.editing) _stkCtx = ctx; else if(_stkSel && !cfg.list().some(function(s){ return s.id === _stkSel; })) _stkSel = null;
+  stkBind(ctx);
+  stkDraw(ctx);
+  stkFabUpdate();
+  if(!_stkMine && cfg.list().some(function(s){ return String(s.ref).indexOf('my:') === 0; }))
+    stkLoadMine().then(function(){ if(layer.isConnected) stkDraw(layer._stkCtx); });
+  return ctx;
+}
+function stkDraw(ctx){
+  var arr = ctx.cfg.list(), ed = !!ctx.cfg.editing, html = '', selObj = null, W = ctx.host.clientWidth || 1;
+  arr.forEach(function(s){
+    var src = stkSrc(s.ref);
+    if(!src && _stkMine && String(s.ref).indexOf('my:') === 0) return; // figurinha própria que foi apagada
+    var isSel = ed && _stkSel === s.id; if(isSel) selObj = s;
+    html += '<div class="stk'+(isSel?' sel':'')+'" data-stk="'+escapeHtml(s.id)+'" style="left:'+(stkNum(s.x,.5)*W)+'px;top:'+(stkNum(s.y,.2)*W)+'px;width:'+(stkNum(s.w,.15)*W)+'px;--r:'+stkNum(s.r,0)+'deg;z-index:'+Math.max(1, Math.round(stkNum(s.z,1)))+'">' +
+      (src ? '<img src="'+escapeHtml(src)+'" alt="" draggable="false">' : '<div class="stk-ph" style="padding-top:'+(stkNum(s.ar,1)*100)+'%"></div>') +
+      (ed ? '<span class="stk-h stk-rot" data-stk-h="rot" title="Girar">⟳</span><span class="stk-h stk-size" data-stk-h="size" title="Mudar o tamanho">⤡</span>' : '') +
+    '</div>';
+  });
+  if(selObj) html += stkBarHtml(ctx, selObj);
+  ctx.layer.innerHTML = html;
+}
+function stkBarHtml(ctx, s){
+  var W = ctx.host.clientWidth || 1, H = ctx.host.clientHeight || 1, rad = stkNum(s.w,.15) * Math.max(1, stkNum(s.ar,1)) / 2;
+  var cx = Math.max(130, Math.min(W - 130, s.x * W)), top = (s.y - rad) * W - 12, cls = '';
+  if(top < 48){ top = (s.y + rad) * W + 12; cls = ' below'; }
+  top = Math.min(top, H - 8);
+  return '<div class="stk-bar'+cls+'" style="left:'+cx+'px;top:'+top+'px">' +
+    '<button type="button" data-stk-act="front" title="Trazer pra frente">⬆️ Frente</button>' +
+    '<button type="button" data-stk-act="back" title="Mandar pra trás">⬇️ Trás</button>' +
+    '<button type="button" data-stk-act="dup" title="Duplicar">⧉</button>' +
+    '<button type="button" data-stk-act="del" title="Apagar">🗑️</button></div>';
+}
+function stkBind(ctx){
+  var layer = ctx.layer, host = ctx.host;
+  if(!layer._stkBound){
+    layer._stkBound = true;
+    layer.addEventListener('pointerdown', function(e){
+      var c = layer._stkCtx; if(!c || !c.cfg.editing) return;
+      var act = e.target.closest('[data-stk-act]');
+      if(act){ e.preventDefault(); e.stopPropagation(); stkAction(c, act.getAttribute('data-stk-act')); return; }
+      var el = e.target.closest('.stk'); if(!el) return;
+      e.preventDefault(); e.stopPropagation();
+      var id = el.getAttribute('data-stk'), s = c.cfg.list().filter(function(x){ return x.id === id; })[0]; if(!s) return;
+      var h = e.target.closest('[data-stk-h]'), mode = h ? h.getAttribute('data-stk-h') : 'move';
+      var bar = layer.querySelector('.stk-bar'); if(bar) bar.remove();
+      layer.querySelectorAll('.stk.sel').forEach(function(x){ if(x !== el) x.classList.remove('sel'); });
+      if(_stkSel !== id){ _stkSel = id; el.classList.add('sel'); if(!el.querySelector('.stk-h')) stkDraw(c); el = layer.querySelector('.stk.sel') || el; }
+      var W = c.host.clientWidth || 1, rect = c.host.getBoundingClientRect();
+      var cx = rect.left + s.x * W, cy = rect.top + s.y * W, maxY = (c.host.clientHeight || W) / W;
+      var st = {px:e.clientX, py:e.clientY, x:s.x, y:s.y, w:s.w, r:stkNum(s.r,0), a0:Math.atan2(e.clientY - cy, e.clientX - cx), d0:Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy))};
+      var moved = false; _stkDragging = true;
+      function mv(ev){
+        ev.preventDefault(); moved = true;
+        if(mode === 'move'){
+          s.x = Math.max(0, Math.min(1, st.x + (ev.clientX - st.px) / W));
+          s.y = Math.max(0, Math.min(maxY, st.y + (ev.clientY - st.py) / W));
+          el.style.left = (s.x * W) + 'px'; el.style.top = (s.y * W) + 'px';
+        } else if(mode === 'rot'){
+          var deg = st.r + (Math.atan2(ev.clientY - cy, ev.clientX - cx) - st.a0) * 180 / Math.PI;
+          deg = ((Math.round(deg) % 360) + 360) % 360; if(deg > 180) deg -= 360;
+          [0, 90, -90, 180, -180].forEach(function(t){ if(Math.abs(deg - t) <= 3) deg = t; }); // encaixa reto
+          s.r = deg; el.style.setProperty('--r', deg + 'deg');
+        } else {
+          s.w = Math.max(.03, Math.min(1, st.w * Math.hypot(ev.clientX - cx, ev.clientY - cy) / st.d0));
+          el.style.width = (s.w * W) + 'px';
+        }
+      }
+      function up(){
+        _stkDragging = false;
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        ['x','y','w'].forEach(function(k){ s[k] = Math.round(s[k] * 10000) / 10000; });
+        if(moved) c.cfg.save();
+        stkDraw(c);
+      }
+      window.addEventListener('pointermove', mv, {passive:false}); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+  }
+  if(!host._stkBound){
+    host._stkBound = true;
+    host.addEventListener('pointerdown', function(e){
+      var c = layer._stkCtx; if(!c || !c.cfg.editing || !_stkSel) return;
+      if(e.target.closest('.stk, .stk-bar')) return;
+      _stkSel = null; stkDraw(c);
+    });
+  }
+}
+function stkAction(c, act){
+  var arr = c.cfg.list(), s = arr.filter(function(x){ return x.id === _stkSel; })[0]; if(!s) return;
+  var top = arr.reduce(function(m, x){ return Math.max(m, stkNum(x.z,1)); }, 1);
+  if(act === 'front') s.z = top + 1;
+  else if(act === 'back'){ arr.forEach(function(x){ x.z = stkNum(x.z,1) + 1; }); s.z = 1; }
+  else if(act === 'dup'){ var n = {}; for(var k in s) n[k] = s[k]; n.id = uid(); n.x = Math.min(1, s.x + .03); n.y = s.y + .03; n.z = top + 1; arr.push(n); _stkSel = n.id; }
+  else if(act === 'del'){ arr.splice(arr.indexOf(s), 1); _stkSel = null; }
+  if(top > 400) arr.slice().sort(function(p, q){ return stkNum(p.z,1) - stkNum(q.z,1); }).forEach(function(x, i){ x.z = i + 1; });
+  c.cfg.save(); stkDraw(c);
+}
+function stkAdd(ref, w, h){
+  var c = _stkCtx;
+  if(!c || !c.layer.isConnected || !c.cfg.editing){ showToast('Abra o Caderno (🩷 Figurinhas) ou o Planner (🩷 Decorar) pra colar 🌸'); return; }
+  var arr = c.cfg.list(), W = c.host.clientWidth || 1, r = c.host.getBoundingClientRect();
+  var vb = window.innerHeight, dr = document.getElementById('stkDrawer');
+  if(dr){ var dR = dr.getBoundingClientRect(); if(dR.top > window.innerHeight * .3) vb = Math.min(vb, dR.top); }
+  var vTop = Math.max(r.top, 60), vBot = Math.min(r.bottom, vb), midY = vBot - vTop > 60 ? (vTop + vBot) / 2 : r.top + Math.min(r.height, 300) / 2;
+  var ar = (w && h) ? h / w : 1, size = c.cfg.defW * Math.min(1.7, Math.max(.6, (w || 300) / 300));
+  if(ar < .35) size = Math.min(.45, size * 1.4); // fitas washi ficam mais compridas
+  size = Math.max(size, Math.min(.5, 84 / W)); // nunca nasce minúscula no celular
+  var top = arr.reduce(function(m, x){ return Math.max(m, stkNum(x.z,1)); }, 0);
+  var s = {id:uid(), ref:ref, x:Math.round((.5 + (Math.random() - .5) * .16) * 10000) / 10000,
+    y:Math.round(Math.max(.02, (midY - r.top) / W + (Math.random() - .5) * .06) * 10000) / 10000,
+    w:Math.round(size * 10000) / 10000, r:0, ar:Math.round(ar * 10000) / 10000, z:top + 1};
+  arr.push(s); _stkSel = s.id; c.cfg.save(); stkDraw(c);
+}
+if(!window._stkKeys){
+  window._stkKeys = true;
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && document.getElementById('stkDrawer')){ stkExitDecor(); return; }
+    if((e.key !== 'Delete' && e.key !== 'Backspace') || !_stkSel || !_stkCtx || !_stkCtx.cfg.editing || !_stkCtx.layer.isConnected) return;
+    var a = document.activeElement; if(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+    e.preventDefault(); stkAction(_stkCtx, 'del');
+  });
+}
+
+/* ---- gaveta da biblioteca ---- */
+function stkPackName(s){ s = String(s || '').replace(/^\d+[_\-\s.]+/, '').replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); return s || 'Minhas'; }
+function stkTabs(){
+  var t = (_stkLib ? _stkLib.packs : []).map(function(p){ return {key:'lib:' + p.id, label:(p.emoji ? p.emoji + ' ' : '') + p.name, pack:p}; });
+  var mine = [];
+  (_stkMine || []).forEach(function(x){ if(mine.indexOf(x.pack) < 0) mine.push(x.pack); });
+  if(!mine.length) mine = ['Minhas'];
+  return t.concat(mine.map(function(n){ return {key:'my:' + n, label:'💗 ' + n, mine:n}; }));
+}
+function stkOpenDrawer(){
+  var d = document.getElementById('stkDrawer');
+  if(!d){ d = document.createElement('div'); d.id = 'stkDrawer'; d.className = 'stk-drawer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Figurinhas'); document.body.appendChild(d); stkBindDrawer(d); }
+  document.body.classList.add('stk-open');
+  stkDrawDrawer(true);
+  Promise.all([stkLoadLib(), stkLoadMine()]).then(function(){ if(document.getElementById('stkDrawer')) stkDrawDrawer(); });
+  // no iPad/celular a gaveta fica embaixo: garante que o quadro apareça em cima dela
+  setTimeout(function(){
+    var c = _stkCtx, dr = document.getElementById('stkDrawer'); if(!c || !dr || !c.host.isConnected) return;
+    var r = c.host.getBoundingClientRect(), dTop = dr.getBoundingClientRect().top;
+    if(dTop > window.innerHeight * .3 && (Math.min(r.bottom, dTop) - Math.max(r.top, 0)) < 220) c.host.scrollIntoView({block:'start', behavior:'smooth'});
+  }, 60);
+}
+function stkCloseDrawer(){ var d = document.getElementById('stkDrawer'); if(d) d.remove(); _stkManage = false; document.body.classList.remove('stk-open'); }
+function stkDrawDrawer(loading){
+  var d = document.getElementById('stkDrawer'); if(!d) return;
+  var tabs = stkTabs();
+  if(!loading && (!_stkTab || !tabs.some(function(t){ return t.key === _stkTab; }))) _stkTab = tabs[0] ? tabs[0].key : 'my:Minhas';
+  var cur = tabs.filter(function(t){ return t.key === _stkTab; })[0] || {key:'my:Minhas', mine:'Minhas'}, grid = '';
+  if(loading) grid = '<div class="stk-empty">Abrindo as figurinhas… 🌸</div>';
+  else if(cur.pack){
+    grid = cur.pack.items.map(function(it){ return '<button type="button" class="stk-item" data-stk-add="lib:'+escapeHtml(it.f)+'" data-w="'+(+it.w||300)+'" data-h="'+(+it.h||300)+'"><img src="'+escapeHtml(STK_DIR + it.f)+'" alt="" loading="lazy" draggable="false"></button>'; }).join('');
+  } else {
+    var mine = (_stkMine || []).filter(function(x){ return x.pack === cur.mine; });
+    grid = mine.length ? mine.map(function(x){ return '<button type="button" class="stk-item'+(_stkManage?' manage':'')+'" data-stk-add="my:'+escapeHtml(x.id)+'" data-w="'+x.w+'" data-h="'+x.h+'" title="'+escapeHtml(x.name)+'"><img src="'+escapeHtml(x.data)+'" alt="" loading="lazy" draggable="false">'+(_stkManage?'<span class="stk-x">✕</span>':'')+'</button>'; }).join('')
+      : '<div class="stk-empty">Aqui ficam as <b>suas</b> figurinhas 💗<br>Suba PNGs com fundo transparente, uma por uma ou várias de uma vez num <b>.zip</b> (cada pasta do zip vira uma aba).<br><small>Elas ficam salvas só na sua conta.</small></div>';
+  }
+  var isMine = !!cur.mine, hasMine = (_stkMine || []).some(function(x){ return x.pack === cur.mine; });
+  d.innerHTML =
+    '<div class="stk-dh"><b>🩷 Figurinhas</b><span class="stk-dh-sub">colando em: '+escapeHtml(stkWhereLabel())+'</span><button type="button" class="stk-close" id="stkClose" aria-label="Fechar">✕</button></div>' +
+    '<div class="stk-tabs">' + tabs.map(function(t){ return '<button type="button" class="stk-tab'+(t.key===_stkTab?' active':'')+'" data-stk-tab="'+escapeHtml(t.key)+'">'+escapeHtml(t.label)+'</button>'; }).join('') + '</div>' +
+    '<div class="stk-grid">' + grid + '</div>' +
+    '<div class="stk-foot"><button type="button" class="btn btn-sm btn-primary" id="stkUp"'+(_stkBusy?' disabled':'')+'>'+(_stkBusy?'Subindo…':'⬆️ Subir as minhas')+'</button>' +
+      (isMine && hasMine ? '<button type="button" class="btn btn-sm btn-ghost" id="stkManage">'+(_stkManage?'✓ Pronto':'✂️ Organizar')+'</button>' : '') +
+      (isMine && hasMine && _stkManage ? '<button type="button" class="btn btn-sm btn-ghost" id="stkDelPack">🗑️ Apagar aba</button>' : '') +
+    '</div>';
+  var at = d.querySelector('.stk-tab.active'), tb = d.querySelector('.stk-tabs');
+  if(at && tb && (at.offsetTop < tb.scrollTop || at.offsetTop > tb.scrollTop + tb.clientHeight - 20)) tb.scrollTop = at.offsetTop - 6;
+}
+function stkBindDrawer(d){
+  d.addEventListener('click', function(e){
+    var b;
+    if(e.target.closest('#stkClose')){ stkExitDecor(); return; }
+    if((b = e.target.closest('[data-stk-tab]'))){ _stkTab = b.getAttribute('data-stk-tab'); _stkManage = false; stkDrawDrawer(); d.querySelector('.stk-grid').scrollTop = 0; return; }
+    if(e.target.closest('#stkUp')){ stkPickUpload(); return; }
+    if(e.target.closest('#stkManage')){ _stkManage = !_stkManage; stkDrawDrawer(); return; }
+    if(e.target.closest('#stkDelPack')){ stkDeletePack(_stkTab.slice(3)); return; }
+    if((b = e.target.closest('[data-stk-add]'))){
+      var ref = b.getAttribute('data-stk-add');
+      if(_stkManage && ref.indexOf('my:') === 0){ stkDeleteMine([ref.slice(3)]); return; }
+      stkAdd(ref, +b.getAttribute('data-w'), +b.getAttribute('data-h'));
+    }
+  });
+}
+async function stkDeleteMine(ids, skipAsk){
+  if(!ids.length) return;
+  if(!skipAsk && !confirm(ids.length > 1 ? 'Apagar essas '+ids.length+' figurinhas da sua biblioteca?' : 'Apagar essa figurinha da sua biblioteca? Onde ela já estiver colada, ela some também.')) return;
+  var r = nbRef();
+  for(var i = 0; i < ids.length; i++){ try{ if(r) await r.collection('stickers').doc(ids[i]).delete(); }catch(e){ console.error(e); } }
+  _stkMine = (_stkMine || []).filter(function(x){ return ids.indexOf(x.id) < 0; });
+  stkDrawDrawer(); if(_stkCtx && _stkCtx.layer.isConnected) stkDraw(_stkCtx);
+}
+function stkDeletePack(name){
+  var ids = (_stkMine || []).filter(function(x){ return x.pack === name; }).map(function(x){ return x.id; });
+  if(!ids.length || !confirm('Apagar a aba "'+name+'" inteira ('+ids.length+' figurinhas)? Onde elas já estiverem coladas, somem também.')) return;
+  _stkManage = false; stkDeleteMine(ids, true);
+}
+
+/* ---- subir figurinhas próprias (PNG/WebP/JPG ou .zip) ---- */
+function stkPickUpload(){
+  if(_stkBusy) return;
+  var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true;
+  inp.accept = 'image/png,image/webp,image/jpeg,.png,.webp,.jpg,.jpeg,.zip,application/zip';
+  inp.onchange = function(){ stkUpload(Array.prototype.slice.call(inp.files || [])); };
+  inp.click();
+}
+function stkBlobToDataURL(blob){ return new Promise(function(res, rej){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(blob); }); }
+async function stkPrepare(blob, ext){
+  var url = URL.createObjectURL(blob);
+  try{
+    var img = await new Promise(function(res, rej){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = rej; i.src = url; });
+    var w = img.naturalWidth, h = img.naturalHeight;
+    if(!w || !h || w * h > 50000000) return null;
+    if(Math.max(w, h) <= 420 && blob.size <= 250000 && (ext === 'webp' || ext === 'png'))
+      return {data: await stkBlobToDataURL(new Blob([blob], {type: ext === 'webp' ? 'image/webp' : 'image/png'})), w:w, h:h};
+    var sizes = [400, 320, 240];
+    for(var i = 0; i < sizes.length; i++){
+      var k = Math.min(1, sizes[i] / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, cw, ch);
+      var d = cv.toDataURL('image/webp', .84);
+      if(d.indexOf('data:image/webp') !== 0) d = cv.toDataURL('image/png'); // Safari ainda não gera WebP
+      if(d.length < 600000) return {data:d, w:cw, h:ch};
+    }
+    return null;
+  }catch(e){ return null; }
+  finally{ URL.revokeObjectURL(url); }
+}
+async function stkUpload(files){
+  if(!files.length) return;
+  var jobs = [], extOf = function(n){ var m = /\.(png|webp|jpe?g)$/i.exec(n); return m ? m[1].toLowerCase().replace('jpeg', 'jpg') : ''; };
+  for(var i = 0; i < files.length; i++){
+    var f = files[i];
+    if(/\.zip$/i.test(f.name) || /zip/.test(f.type)){
+      if(f.size > 80 * 1024 * 1024){ showToast('Esse .zip é grande demais (máx. 80 MB).'); continue; }
+      if(typeof JSZip === 'undefined'){ showToast('Não consegui abrir o .zip agora. Tente de novo em instantes.'); continue; }
+      var z; try{ z = await JSZip.loadAsync(f); }catch(e){ showToast('Não consegui abrir esse .zip.'); continue; }
+      var defPack = stkPackName(f.name.replace(/\.zip$/i, ''));
+      Object.keys(z.files).forEach(function(k){
+        var en = z.files[k], parts = en.name.split('/'), base = parts[parts.length - 1];
+        if(en.dir || /(^|\/)(__MACOSX|\.)/.test(en.name) || !extOf(base)) return;
+        if(en._data && en._data.uncompressedSize > 20 * 1024 * 1024) return;
+        jobs.push({name:base.replace(/\.\w+$/, '').slice(0, 60), pack: parts.length > 1 ? stkPackName(parts[parts.length - 2]) : defPack, ext:extOf(base), get:function(){ return en.async('blob'); }});
+      });
+    } else if(extOf(f.name) || /^image\/(png|webp|jpeg)$/.test(f.type)){
+      if(f.size > 20 * 1024 * 1024){ showToast(f.name + ' é grande demais.'); continue; }
+      (function(file){ jobs.push({name:file.name.replace(/\.\w+$/, '').slice(0, 60), pack:'Minhas', ext:extOf(file.name) || (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg'), get:function(){ return Promise.resolve(file); }}); })(f);
+    }
+  }
+  if(!jobs.length){ showToast('Não achei imagens PNG, WebP ou JPG aí 🤔'); return; }
+  await stkLoadMine();
+  if(!_stkMine) _stkMine = [];
+  var room = STK_MAX_MINE - _stkMine.length;
+  if(room <= 0){ showToast('Sua biblioteca já tem '+STK_MAX_MINE+' figurinhas. Apague algumas pra subir novas.'); return; }
+  if(jobs.length > room){ showToast('Vou subir só '+room+' (o limite é '+STK_MAX_MINE+' figurinhas).'); jobs = jobs.slice(0, room); }
+  var r = nbRef(), ok = 0, fail = 0, done = 0, firstPack = jobs[0].pack;
+  if(!r) showToast('Sem login: as figurinhas ficam só até fechar o app.');
+  _stkBusy = true; stkDrawDrawer();
+  async function one(j){
+    try{
+      var p = await stkPrepare(await j.get(), j.ext);
+      if(!p){ fail++; return; }
+      var id = uid(), rec = {name:j.name, pack:j.pack, data:p.data, w:p.w, h:p.h, createdAt:Date.now()};
+      if(r) await r.collection('stickers').doc(id).set(rec);
+      _stkMine.push({id:id, name:rec.name, pack:rec.pack, data:rec.data, w:rec.w, h:rec.h, at:rec.createdAt}); ok++;
+    }catch(e){ console.error('Figurinha não subiu:', e); fail++; }
+    finally{ done++; if(done % 5 === 0 || done === jobs.length) showToast('Subindo figurinhas… ' + done + '/' + jobs.length + ' 🩷'); }
+  }
+  var q = jobs.slice();
+  await Promise.all([0, 1, 2, 3].map(async function(){ while(q.length) await one(q.shift()); }));
+  _stkBusy = false; _stkTab = 'my:' + firstPack; _stkManage = false;
+  stkDrawDrawer();
+  showToast(ok + (ok === 1 ? ' figurinha nova' : ' figurinhas novas') + ' na sua biblioteca 💗' + (fail ? ' (' + fail + ' não deram certo)' : ''));
+}
+
+
+/* ---- botão flutuante 🩷 Decorar: figurinhas em qualquer página ---- */
+var PG_STK_KEY = 'ugc_page_stickers_v1', _pgDecor = false, _pgSaveT = null, _pgObs = null;
+function pageStk(){
+  if(!state.pageStickers){ try{ state.pageStickers = JSON.parse(localStorage.getItem(PG_STK_KEY) || 'null'); }catch(e){} }
+  if(!state.pageStickers || typeof state.pageStickers !== 'object' || Array.isArray(state.pageStickers)) state.pageStickers = {};
+  return state.pageStickers;
+}
+function savePageStk(){
+  try{ localStorage.setItem(PG_STK_KEY, JSON.stringify(pageStk())); }catch(e){}
+  clearTimeout(_pgSaveT);
+  _pgSaveT = setTimeout(function(){
+    var r = nbRef(); if(!r) return;
+    var payload = JSON.stringify(pageStk());
+    if(payload.length < 950000) r.collection('settings').doc('pageStickers').set({data: payload}).catch(function(e){ console.error('Erro ao salvar figurinhas da página:', e); });
+  }, 700);
+}
+async function loadPageStickersFromCloud(){
+  var r = nbRef(); if(!r) return;
+  try{ var d = await r.collection('settings').doc('pageStickers').get(); if(d.exists && d.data() && d.data().data){ state.pageStickers = JSON.parse(d.data().data); try{ localStorage.setItem(PG_STK_KEY, d.data().data); }catch(e){} } }catch(e){}
+}
+function stkPageMode(){ if(state.route === 'notebook') return 'nb'; if(state.route === 'checklist' && state.plannerView === 'daily') return 'dp'; return 'pg'; }
+function stkPageKey(){ return state.route === 'checklist' ? 'planner-semana' : String(state.route || 'dashboard'); }
+function stkIsDecorating(){ var m = stkPageMode(); return m === 'nb' ? _nbMode === 'stickers' : (m === 'dp' ? _dpDecor : _pgDecor); }
+function stkWhereLabel(){
+  var m = stkPageMode(); if(m === 'nb') return 'esta página do caderno'; if(m === 'dp') return 'este dia';
+  if(state.route === 'checklist') return 'semana do planner';
+  var t = document.getElementById('mobileTitle'); return (t && t.textContent.trim()) || 'esta página';
+}
+function stkMountPage(){
+  var host = document.getElementById('pageContent'); if(!host) return;
+  if(!_pgObs && typeof MutationObserver !== 'undefined'){
+    _pgObs = new MutationObserver(function(){ if(stkPageMode() === 'pg' && !host.querySelector(':scope > .stk-layer')) stkMountPage(); });
+    _pgObs.observe(host, {childList:true});
+  }
+  if(stkPageMode() !== 'pg'){
+    var old = host.querySelector(':scope > .stk-layer'); if(old) old.remove();
+    host.classList.remove('stk-host', 'stk-decorating'); return;
+  }
+  var key = stkPageKey(), tmp = [];
+  stkMount(host, {
+    list:function(){ var a = pageStk()[key]; return Array.isArray(a) ? a : tmp; },
+    save:function(){ var all = pageStk(); if(!Array.isArray(all[key])) all[key] = tmp; savePageStk(); },
+    editing:_pgDecor, defW:.12});
+}
+function stkExitDecor(){
+  var m = stkPageMode(); _stkSel = null; stkCloseDrawer();
+  if(m === 'nb' && _nbMode === 'stickers'){ _nbMode = 'write'; renderNotebook(); }
+  else if(m === 'dp' && _dpDecor){ _dpDecor = false; renderDailyPlanner(); }
+  else if(_pgDecor){ _pgDecor = false; stkMountPage(); }
+  stkFabUpdate();
+}
+function stkFabToggle(){
+  if(stkIsDecorating()){ stkExitDecor(); return; }
+  var m = stkPageMode(); _stkSel = null;
+  if(m === 'nb'){ _nbMode = 'stickers'; renderNotebook(); }
+  else if(m === 'dp'){ _dpDecor = true; renderDailyPlanner(); }
+  else { _pgDecor = true; stkMountPage(); }
+  stkOpenDrawer(); stkFabUpdate();
+}
+function stkFabUpdate(){
+  var b = document.getElementById('stkFab');
+  if(!b){
+    b = document.createElement('button'); b.id = 'stkFab'; b.type = 'button'; b.className = 'stk-fab';
+    b.addEventListener('click', stkFabToggle); document.body.appendChild(b);
+  }
+  var app = document.getElementById('app'), on = stkIsDecorating();
+  b.hidden = !(app && app.style.display !== 'none');
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-label', on ? 'Terminar de decorar' : 'Decorar esta página com figurinhas');
+  b.innerHTML = on ? '✓ Pronto' : '<span aria-hidden="true">🩷</span> Decorar';
+}
 /* ================================================================
    APP INSTALÁVEL (tela de início / dock)
    ================================================================ */
