@@ -226,7 +226,11 @@
   .kanban-card:hover{border-color:var(--magenta);}
   .kanban-card.dragging{opacity:0.4; transform:scale(0.97);}
   .kanban-card-title{font-size:15px; font-weight:600; margin:0 0 8px; font-family:var(--font-strong);}
-  .kanban-tags{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
+  .kanban-tags{display:flex; gap:6px; flex-wrap:wrap; align-items:center; min-width:0; max-width:100%;}
+  .kanban-card{min-width:0;}
+  .kanban-card-title{overflow-wrap:anywhere;}
+  .kanban-tags .tag{max-width:100%; min-width:0;}
+  .tag-contact{display:inline-block; overflow:hidden; text-overflow:ellipsis;}
   .tag{
     display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
     font-size:11px; font-weight:600; white-space:nowrap;
@@ -3406,13 +3410,17 @@ function renderProspectKanban(){
   });
 }
 
+function contactLabel(c){
+  var m = String(c||'').trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:instagram\.com|tiktok\.com)\/@?([A-Za-z0-9._]+)/i);
+  return m ? '@' + m[1] : String(c||'').replace(/^https?:\/\/(www\.)?/i, '');
+}
 function prospectCardHtml(p){
   var platform = platformById(p.platformId);
   return '<div class="kanban-card" draggable="true" data-prospect-id="'+p.id+'">' +
     '<p class="kanban-card-title">'+escapeHtml(p.brandName)+'</p>' +
     '<div class="kanban-tags">' +
       platformBadgeHtml(platform) +
-      (p.contact ? '<span class="tag" style="background:var(--lilac); color:var(--ink-soft);">'+escapeHtml(p.contact)+'</span>' : '') +
+      (p.contact ? '<span class="tag tag-contact" title="'+escapeHtml(p.contact)+'" style="background:var(--lilac); color:var(--ink-soft);">'+escapeHtml(contactLabel(p.contact))+'</span>' : '') +
     '</div>' +
     (p.instagramUrl ? '<div style="margin-top:7px;"><a href="'+escapeHtml(p.instagramUrl)+'" target="_blank" rel="noopener" style="font-size:11.5px; color:var(--magenta-deep); text-decoration:none;" onclick="event.stopPropagation();">🔗 ver perfil</a></div>' : '') +
   '</div>';
