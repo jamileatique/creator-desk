@@ -558,8 +558,11 @@
   .hw-tools button:disabled{opacity:.3; cursor:default;}
   .home-board.is-editing .hw{cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;}
   .home-board.is-editing .hw textarea, .home-board.is-editing .hw input{touch-action:auto;}
-  .hw-dragging{position:fixed !important; z-index:9999 !important; margin:0 !important; cursor:grabbing; transform:rotate(1.5deg) scale(1.02); box-shadow:0 24px 50px -12px rgba(40,20,20,.35); opacity:.95; pointer-events:none;}
-  .hw-ph{border:2px dashed color-mix(in srgb, var(--magenta) 45%, transparent); border-radius:28px; background:color-mix(in srgb, var(--magenta) 8%, transparent);}
+  .hw-ghost{position:fixed; left:0; top:0; z-index:9999; pointer-events:none; border-radius:28px; background:var(--paper); border:2px solid var(--magenta); box-shadow:0 24px 50px -12px rgba(40,20,20,.35); display:flex; align-items:flex-start; padding:18px 20px; box-sizing:border-box; font-size:12px; font-weight:700; letter-spacing:.05em; color:var(--magenta-deep); text-transform:uppercase; will-change:transform; opacity:.92;}
+  .home-board.is-dragging .hw{backdrop-filter:none !important; -webkit-backdrop-filter:none !important; transition:none;}
+  .home-board.is-dragging{user-select:none; -webkit-user-select:none;}
+  .hw.hw-ph{outline:2px dashed color-mix(in srgb, var(--magenta) 55%, transparent); outline-offset:-2px; background:color-mix(in srgb, var(--magenta) 8%, transparent) !important; box-shadow:none !important;}
+  .hw.hw-ph > *{visibility:hidden;}
   .hw-grip{display:inline-flex; align-items:center; padding:0 6px 0 4px; color:var(--ink-faint); font-size:15px; cursor:grab;}
   .hw-seg{display:inline-flex; background:var(--lilac); border-radius:999px; padding:2px; gap:1px; margin:0 2px;}
   .hw-tools .hw-seg-b{min-width:30px; height:24px; font-size:11.5px; color:var(--ink-soft); transition:background .18s, color .18s, box-shadow .18s;}
@@ -2702,54 +2705,62 @@ function homeBindSecretary(){
   var mic = document.getElementById('secMic');
   if(mic) mic.addEventListener('click', function(){ secListen(mic, input, send); });
 }
+var _homeDrag = null;
 function homeBindDrag(cfg, rerender){
   var board = document.querySelector('.home-board.is-editing'); if(!board) return;
   board.querySelectorAll('.hw').forEach(function(el){
     el.addEventListener('pointerdown', function(e){
-      if(e.button > 0 || e.target.closest('button, input, textarea, select, a, label')) return;
-      var startX = e.clientX, startY = e.clientY, dragging = false, ghost = null, ph = null, rect = el.getBoundingClientRect(), offX = 0, offY = 0, pid = e.pointerId;
-      function start(){
-        dragging = true;
-        offX = startX - rect.left; offY = startY - rect.top;
-        ph = document.createElement('section'); ph.className = el.className.replace(/\bhw-t-\S+/, '') + ' hw-ph';
-        el.parentNode.insertBefore(ph, el);
-        ghost = el; ghost.classList.add('hw-dragging');
-        ghost.style.width = rect.width + 'px'; ghost.style.height = rect.height + 'px';
-        ghost.style.left = rect.left + 'px'; ghost.style.top = rect.top + 'px';
+      if(_homeDrag || (e.button && e.button > 0) || e.target.closest('button, input, textarea, select, a, label')) return;
+      var startX = e.clientX, startY = e.clientY, pid = e.pointerId, started = false, ghost = null, offX = 0, offY = 0, raf = 0, lastEv = null, lastTarget = null;
+      _homeDrag = {pending:true};
+      function begin(){
+        started = true;
+        var r = el.getBoundingClientRect(); offX = startX - r.left; offY = startY - r.top;
+        ghost = document.createElement('div'); ghost.className = 'hw-ghost';
+        ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+        var k = el.querySelector('.hw-kicker'), def = HOME_WIDGETS[(el.className.match(/hw-t-(\w+)/)||[])[1]] || {};
+        ghost.innerHTML = '<span>' + escapeHtml(k ? k.textContent.replace('abrir →','').trim() : ((def.ico || '✨') + ' ' + (def.name || 'Widget'))) + '</span>';
         document.body.appendChild(ghost);
-        try{ el.setPointerCapture(pid); }catch(x){}
+        el.classList.add('hw-ph'); board.classList.add('is-dragging');
+        place(lastEv || e);
+      }
+      function place(ev){
+        ghost.style.transform = 'translate(' + (ev.clientX - offX) + 'px,' + (ev.clientY - offY) + 'px) rotate(1.5deg)';
+        var under = document.elementFromPoint(ev.clientX, ev.clientY);
+        var target = under && under.closest('.home-board .hw');
+        if(target && target !== el && target !== lastTarget){
+          var r = target.getBoundingClientRect(), after = ev.clientY > r.top + r.height/2 || (ev.clientX > r.left + r.width/2 && ev.clientY > r.top + r.height*0.25);
+          board.insertBefore(el, after ? target.nextSibling : target);
+          lastTarget = target; setTimeout(function(){ lastTarget = null; }, 180);
+        }
+        var main = document.querySelector('.main');
+        if(ev.clientY < 70){ window.scrollBy(0, -16); if(main) main.scrollTop -= 16; }
+        else if(ev.clientY > window.innerHeight - 70){ window.scrollBy(0, 16); if(main) main.scrollTop += 16; }
       }
       function move(ev){
         if(ev.pointerId !== pid) return;
-        if(!dragging){ if(Math.abs(ev.clientX-startX) + Math.abs(ev.clientY-startY) < 8) return; start(); }
+        lastEv = ev;
+        if(!started){ if(Math.abs(ev.clientX-startX) + Math.abs(ev.clientY-startY) < 8) return; begin(); }
         ev.preventDefault();
-        ghost.style.left = (ev.clientX - offX) + 'px'; ghost.style.top = (ev.clientY - offY) + 'px';
-        ghost.style.visibility = 'hidden';
-        var under = document.elementFromPoint(ev.clientX, ev.clientY);
-        ghost.style.visibility = '';
-        var target = under && under.closest('.home-board .hw:not(.hw-ph)');
-        if(target){
-          var r = target.getBoundingClientRect(), after = (ev.clientY > r.top + r.height/2) || (ev.clientX > r.left + r.width*0.66 && ev.clientY > r.top + r.height*0.25);
-          board.insertBefore(ph, after ? target.nextSibling : target);
-        }
-        if(ev.clientY < 70) window.scrollBy(0, -14); else if(ev.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
-        var main = document.querySelector('.main'); if(main){ if(ev.clientY < 70) main.scrollTop -= 14; else if(ev.clientY > window.innerHeight - 70) main.scrollTop += 14; }
+        if(!raf) raf = requestAnimationFrame(function(){ raf = 0; if(ghost && lastEv) place(lastEv); });
       }
-      function end(ev){
-        if(ev.pointerId !== pid) return;
-        el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end);
-        if(!dragging) return;
-        var from = +el.getAttribute('data-home-w');
-        var order = Array.prototype.filter.call(board.children, function(x){ return x === ph || x.classList.contains('hw'); })
-          .map(function(x){ return x === ph ? from : +x.getAttribute('data-home-w'); });
-        var list = order.map(function(i){ return cfg.widgets[i]; }).filter(Boolean);
+      function finish(ev){
+        if(ev && ev.pointerId !== undefined && ev.pointerId !== pid) return;
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish);
+        window.removeEventListener('blur', finish); document.removeEventListener('visibilitychange', finish);
+        if(raf) cancelAnimationFrame(raf);
+        _homeDrag = null;
+        if(!started) return;
+        if(ghost) ghost.remove();
+        el.classList.remove('hw-ph'); board.classList.remove('is-dragging');
+        var list = Array.prototype.filter.call(board.children, function(x){ return x.classList.contains('hw'); })
+          .map(function(x){ return cfg.widgets[+x.getAttribute('data-home-w')]; }).filter(Boolean);
         if(list.length === cfg.widgets.length) cfg.widgets = list;
-        ghost.remove(); ph.remove();
         rerender();
       }
-      el.addEventListener('pointermove', move);
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
+      window.addEventListener('pointermove', move, {passive:false});
+      window.addEventListener('pointerup', finish); window.addEventListener('pointercancel', finish);
+      window.addEventListener('blur', finish); document.addEventListener('visibilitychange', finish);
     });
   });
 }
