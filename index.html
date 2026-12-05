@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261205145625" />
+<meta name="cd-build" content="20261205151328" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -105,7 +105,7 @@
     background-position:center;
   }
   .brand-name{font-size:17px; font-weight:600;}
-  .brand-mark.brand-mark-cam{width:46px; height:36px; border-radius:0; background-color:transparent; background-size:contain; background-repeat:no-repeat; filter:drop-shadow(0 2px 3px rgba(40,25,20,.18));}
+  .brand-mark.brand-mark-cam{width:54px; height:40px; border-radius:0; background-color:transparent; background-size:contain; background-repeat:no-repeat; filter:drop-shadow(0 2px 3px rgba(40,25,20,.18));}
   .brand-name.brand-name-logo{font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:22px; letter-spacing:0; line-height:1; color:var(--ink);}
   .brand-name-logo .bn-desk{color:#6E1F2B;}
   .brand-sub{font-size:11px; color:var(--ink-faint); margin-top:1px;}
@@ -124,6 +124,9 @@
   .nav-item:hover{background:var(--lilac); color:var(--ink);}
   .nav-item.active{background:var(--magenta-tint); color:var(--magenta-deep);}
   .nav-item .ico{width:16px; text-align:center; font-size:14px;}
+  .nav-item .ico.ico-img{width:30px; height:30px; flex:0 0 30px; display:inline-flex; align-items:center; justify-content:center; margin:-4px 0;}
+  .nav-item .ico.ico-img img{max-width:30px; max-height:30px; object-fit:contain; filter:drop-shadow(0 1px 1.5px rgba(40,25,20,.22)); transition:transform .15s ease;}
+  .nav-item:hover .ico.ico-img img{transform:rotate(-4deg) scale(1.06);}
 
   .sidebar-foot{
     margin-top:auto;
@@ -1616,7 +1619,8 @@
   ">
     <!-- logo -->
     <div style="margin-bottom:28px;">
-      <img src="/logo-full.png?v=1" alt="Creator Desk" width="130" height="179" style="display:block;margin:0 auto 10px;width:130px;height:auto;" />
+      <img src="/icones/camera.webp?v=1" alt="" width="150" height="106" style="display:block;margin:0 auto 6px;width:150px;height:auto;filter:drop-shadow(0 6px 10px rgba(40,25,20,.18));" />
+      <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:40px;line-height:.95;color:#4A2E22;margin:0 0 8px;">Creator<br><span style="color:#6E1F2B;">Desk</span></h1>
       <p style="font-size:13px;color:rgba(60,40,40,0.55);margin:0;">controle de jobs UGC</p>
     </div>
 
@@ -1720,22 +1724,22 @@
       </div>
     </div>
     <div class="nav" id="navList">
-      <button class="nav-item" data-route="dashboard"><span class="ico">🪞</span> painel</button>
-      <button class="nav-item" data-route="prospects"><span class="ico">💌</span> prospecção</button>
-      <button class="nav-item" data-route="jobs"><span class="ico">🎬</span> trabalhos</button>
-      <button class="nav-item" data-route="products"><span class="ico">📦</span> produtos</button>
-      <button class="nav-item" data-route="agenda"><span class="ico">🗓️</span> agenda</button>
-      <button class="nav-item" data-route="checklist"><span class="ico">🌸</span> planner</button>
-      <button class="nav-item" data-route="brands"><span class="ico">🏷️</span> marcas</button>
-      <button class="nav-item" data-route="platforms"><span class="ico">🌐</span> plataformas</button>
-      <button class="nav-item" data-route="finance"><span class="ico">💰</span> finanças</button>
-      <button class="nav-item" data-route="metrics"><span class="ico">📊</span> métricas</button>
-      <button class="nav-item" data-route="contracts"><span class="ico">📝</span> contratos</button>
-      <button class="nav-item" data-route="content"><span class="ico">🗓️</span> conteúdo</button>
-      <button class="nav-item" data-route="scripts"><span class="ico">🎬</span> roteiros</button>
-      <button class="nav-item" data-route="notebook"><span class="ico">✍️</span> caderno</button>
-      <button class="nav-item" data-route="secretary"><span class="ico">🤍</span> equipe desk</button>
-      <button class="nav-item" data-route="theme"><span class="ico">🎨</span> tema</button>
+      <button class="nav-item" data-route="dashboard"><span class="ico ico-img"><img src="/icones/menu/dashboard.webp?v=1" alt="" draggable="false"></span> painel</button>
+      <button class="nav-item" data-route="prospects"><span class="ico ico-img"><img src="/icones/menu/prospects.webp?v=1" alt="" draggable="false"></span> prospecção</button>
+      <button class="nav-item" data-route="jobs"><span class="ico ico-img"><img src="/icones/menu/jobs.webp?v=1" alt="" draggable="false"></span> trabalhos</button>
+      <button class="nav-item" data-route="products"><span class="ico ico-img"><img src="/icones/menu/products.webp?v=1" alt="" draggable="false"></span> produtos</button>
+      <button class="nav-item" data-route="agenda"><span class="ico ico-img"><img src="/icones/menu/agenda.webp?v=1" alt="" draggable="false"></span> agenda</button>
+      <button class="nav-item" data-route="checklist"><span class="ico ico-img"><img src="/icones/menu/checklist.webp?v=1" alt="" draggable="false"></span> planner</button>
+      <button class="nav-item" data-route="brands"><span class="ico ico-img"><img src="/icones/menu/brands.webp?v=1" alt="" draggable="false"></span> marcas</button>
+      <button class="nav-item" data-route="platforms"><span class="ico ico-img"><img src="/icones/menu/platforms.webp?v=1" alt="" draggable="false"></span> plataformas</button>
+      <button class="nav-item" data-route="finance"><span class="ico ico-img"><img src="/icones/menu/finance.webp?v=1" alt="" draggable="false"></span> finanças</button>
+      <button class="nav-item" data-route="metrics"><span class="ico ico-img"><img src="/icones/menu/metrics.webp?v=1" alt="" draggable="false"></span> métricas</button>
+      <button class="nav-item" data-route="contracts"><span class="ico ico-img"><img src="/icones/menu/contracts.webp?v=1" alt="" draggable="false"></span> contratos</button>
+      <button class="nav-item" data-route="content"><span class="ico ico-img"><img src="/icones/menu/content.webp?v=1" alt="" draggable="false"></span> conteúdo</button>
+      <button class="nav-item" data-route="scripts"><span class="ico ico-img"><img src="/icones/menu/scripts.webp?v=1" alt="" draggable="false"></span> roteiros</button>
+      <button class="nav-item" data-route="notebook"><span class="ico ico-img"><img src="/icones/menu/notebook.webp?v=1" alt="" draggable="false"></span> caderno</button>
+      <button class="nav-item" data-route="secretary"><span class="ico ico-img"><img src="/icones/menu/secretary.webp?v=1" alt="" draggable="false"></span> equipe desk</button>
+      <button class="nav-item" data-route="theme"><span class="ico ico-img"><img src="/icones/menu/theme.webp?v=1" alt="" draggable="false"></span> tema</button>
     </div>
     <div class="sidebar-foot" id="syncFoot">
       <div id="syncStatusText"><span class="sync-dot off"></span>Carregando...</div>
@@ -12220,7 +12224,7 @@ function applyBrandLogo(){
   var el = document.getElementById('brandMark');
   if(!el) return;
   var encoded = encodeURIComponent(BRAND_LOGO_SVG);
-  el.style.backgroundImage = "url('/logo-camera.png?v=1')";
+  el.style.backgroundImage = "url('/icones/camera.webp?v=1')";
   el.classList.add('brand-mark-cam');
   el.textContent = '';
 }
