@@ -1206,7 +1206,7 @@
     line-height:1; box-shadow:0 0 0 2px var(--paper);
   }
   .notif-panel{
-    position:fixed; width:340px; max-width:88vw; max-height:70vh; overflow-y:auto;
+    position:fixed; width:340px; max-width:88vw; max-height:70vh; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
     background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-m);
     box-shadow:0 20px 50px -16px rgba(58,43,42,0.28); z-index:90;
     animation:notifIn .15s ease both;
@@ -1232,7 +1232,10 @@
   .notif-text{font-size:12.5px; line-height:1.45; color:var(--ink); min-width:0;}
   .notif-item.unread .notif-text{font-weight:600;}
   .notif-dot-new{width:6px; height:6px; border-radius:50%; background:var(--magenta); flex-shrink:0; margin-top:6px;}
-  .notif-overlay{position:fixed; inset:0; z-index:89;}
+  .notif-overlay{position:fixed; inset:0; z-index:89; touch-action:none;}
+  .notif-sys{display:block; width:calc(100% - 12px); margin:8px 6px 2px; padding:9px 12px; border-radius:10px; border:1px dashed var(--line); background:var(--lilac); color:var(--ink); font:inherit; font-size:12px; font-weight:600; text-align:left; cursor:pointer; line-height:1.4;}
+  .notif-sys.ok{border-style:solid; background:var(--sage-tint); color:var(--sage-deep); cursor:default;}
+  .notif-sys.info{cursor:default; font-weight:500; color:var(--ink-soft);}
 
   :focus-visible{outline:2px solid var(--magenta); outline-offset:2px;}
 
@@ -1907,7 +1910,7 @@ var state = {
   plannerView: 'weekly',
   plannerDay: null,
   planner: {},
-  timer: {running:false, seconds:25*60, mode:'work', interval:null},
+  timer: {running:false, seconds:25*60, total:25*60, mode:'work', interval:null, endT:null, endAt:0},
   creatorProfile: null,       // perfil de criadora para o assistente
   scriptStyle: null,          // cor e nome usados na aba Roteiros
   home: null,                 // widgets do painel
@@ -2277,7 +2280,7 @@ function initCloudSync(){
       try{ previousUid = localStorage.getItem('studio_current_uid'); }catch(e){}
       if(user && previousUid && previousUid !== user.uid){
         // usuário diferente — limpa todos os dados locais
-        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_sort_prefs_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
+        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_sort_prefs_v1','ugc_notif_pushed_v1','ugc_timer_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
         keysToRemove.forEach(function(k){
           try{ localStorage.removeItem(k); }catch(e){}
         });
@@ -2381,6 +2384,7 @@ async function loadAll(){
     await loadNotebookFromCloud();
     await loadNotebookFontFromCloud();
     await loadPageStickersFromCloud();
+    try{ timerRestore(); }catch(e){}
     homeLiveSync();
     await loadCalendarToken();
   }
@@ -4640,76 +4644,159 @@ function debounce(fn, ms){
   var t; return function(){ clearTimeout(t); t = setTimeout(fn, ms); };
 }
 
-/* ---- timer pomodoro ---- */
+/* ================================================================
+   AVISOS DO SISTEMA (notificação no computador, celular e tablet)
+   ================================================================ */
+var NOTIF_PUSHED_KEY = 'ugc_notif_pushed_v1';
+function isIOSDevice(){ return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function sysNotifSupported(){ return typeof window.Notification !== 'undefined'; }
+function sysNotifState(){
+  if(!sysNotifSupported()) return (isIOSDevice() && !isStandaloneApp()) ? 'ios-install' : 'unsupported';
+  return Notification.permission; // default | granted | denied
+}
+function sysNotifAsk(){
+  if(!sysNotifSupported()) return Promise.resolve(sysNotifState());
+  if(Notification.permission !== 'default') return Promise.resolve(Notification.permission);
+  return new Promise(function(res){
+    try{ var r = Notification.requestPermission(function(p){ res(p); }); if(r && r.then) r.then(res, function(){ res('denied'); }); }
+    catch(e){ res('denied'); }
+  });
+}
+function sysNotify(title, body, tag, url){
+  if(!sysNotifSupported() || Notification.permission !== 'granted') return Promise.resolve(false);
+  var opts = {body:body || '', icon:'/icon-192.png', badge:'/icon-192.png', data:{url:url || '/'}, vibrate:[200, 100, 200]};
+  if(tag){ opts.tag = tag; opts.renotify = true; }
+  function direct(){ try{ var n = new Notification(title, opts); n.onclick = function(){ try{ window.focus(); }catch(e){} n.close(); }; return true; }catch(e){ return false; } }
+  if('serviceWorker' in navigator && navigator.serviceWorker.getRegistration){
+    return navigator.serviceWorker.getRegistration().then(function(reg){
+      if(reg && reg.showNotification) return reg.showNotification(title, opts).then(function(){ return true; }, direct);
+      return direct();
+    }, direct);
+  }
+  return Promise.resolve(direct());
+}
+var _chimeCtx = null;
+function chimePrime(){ try{ if(!_chimeCtx){ var AC = window.AudioContext || window.webkitAudioContext; if(AC) _chimeCtx = new AC(); } if(_chimeCtx && _chimeCtx.state === 'suspended') _chimeCtx.resume(); }catch(e){} }
+function chimePlay(){
+  try{
+    chimePrime(); var c = _chimeCtx; if(!c) return;
+    [[880, 0], [1175, .18], [1568, .36]].forEach(function(n){
+      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + n[1];
+      o.type = 'sine'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + .5);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .55);
+    });
+  }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate([250, 120, 250]); }catch(e){}
+}
+function sysNotifHintText(st){
+  return st === 'granted' ? '✓ Avisos ativados neste aparelho'
+    : st === 'denied' ? '🔕 Avisos bloqueados. Libere nas configurações do navegador pra este site.'
+    : st === 'ios-install' ? '📲 No iPhone/iPad os avisos funcionam com o app na tela de início (Compartilhar › Adicionar à Tela de Início).'
+    : st === 'unsupported' ? 'Este navegador não mostra avisos.'
+    : '🔔 Ativar avisos neste aparelho';
+}
+function sysNotifEnable(){
+  return sysNotifAsk().then(function(p){
+    if(p === 'granted'){ sysNotify('Creator Desk 🌸', 'Pronto! Você vai receber os avisos por aqui.', 'cd-welcome'); _sysNotifLast = 0; sysNotifCheck(true); }
+    else if(p === 'denied') showToast('Os avisos ficaram bloqueados. Dá pra liberar nas configurações do navegador.');
+    else if(p === 'ios-install') showToast('No iPhone/iPad: Compartilhar › Adicionar à Tela de Início, depois abra pelo ícone 🌸');
+    return p;
+  });
+}
+var _sysNotifLast = 0;
+function sysNotifCheck(force){
+  if(!state.loaded || !sysNotifSupported() || Notification.permission !== 'granted') return;
+  var now = Date.now(); if(!force && now - _sysNotifLast < 60000) return; _sysNotifLast = now;
+  var sent = {}; try{ sent = JSON.parse(localStorage.getItem(NOTIF_PUSHED_KEY) || '{}') || {}; }catch(e){}
+  var fresh = buildNotifications().filter(function(n){ return !state.notificationsRead[n.id] && !sent[n.id]; });
+  if(!fresh.length) return;
+  if(fresh.length <= 2) fresh.forEach(function(n){ sysNotify('Creator Desk', (n.icon ? n.icon + ' ' : '') + n.text, 'cd-' + n.id); });
+  else sysNotify('Creator Desk · ' + fresh.length + ' avisos novos', fresh.slice(0, 3).map(function(n){ return '• ' + n.text; }).join('\n') + (fresh.length > 3 ? '\n…' : ''), 'cd-resumo');
+  fresh.forEach(function(n){ sent[n.id] = now; });
+  var keep = {}; Object.keys(sent).forEach(function(k){ if(now - sent[k] < 40*864e5) keep[k] = sent[k]; });
+  try{ localStorage.setItem(NOTIF_PUSHED_KEY, JSON.stringify(keep)); }catch(e){}
+}
+setInterval(function(){ sysNotifCheck(); }, 15*60000);
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ timerCheckEnd(); setTimeout(function(){ sysNotifCheck(); }, 1500); } });
+
+/* ---- timer de foco: conta pelo relógio (funciona com a aba em segundo plano) ---- */
+var TIMER_KEY = 'ugc_timer_v1';
+function timerTotalFor(mode){ return mode === 'work' ? 25*60 : mode === 'break' ? 5*60 : 15*60; }
+function timerSave(){ var T = state.timer; try{ localStorage.setItem(TIMER_KEY, JSON.stringify({mode:T.mode, seconds:T.seconds, total:T.total, running:T.running, endAt:T.endAt||0})); }catch(e){} }
+function timerRemaining(){ var T = state.timer; return T.running ? Math.max(0, Math.ceil((T.endAt - Date.now())/1000)) : T.seconds; }
+function timerFmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function timerUpdateUI(){
+  var T = state.timer; T.seconds = timerRemaining();
+  var lbl = document.getElementById('timerLabel'), modeLbl = document.getElementById('timerModeLabel'), prog = document.getElementById('timerProgress'), btn = document.getElementById('timerToggle');
+  if(lbl) lbl.textContent = timerFmt(T.seconds);
+  if(modeLbl) modeLbl.textContent = T.mode === 'work' ? 'FOCO' : T.mode === 'break' ? 'PAUSA' : 'PAUSA LONGA';
+  if(btn) btn.textContent = T.running ? '⏸ Pausar' : '▶ Iniciar';
+  if(prog){
+    var total = T.total || timerTotalFor(T.mode), pct = Math.max(0, Math.min(1, T.seconds/total)), circ = 2*Math.PI*52;
+    prog.setAttribute('stroke-dashoffset', circ*(1-pct));
+    prog.setAttribute('stroke', T.mode === 'work' ? 'var(--magenta)' : 'var(--sage)');
+  }
+  if(T.running) document.title = '⏱ ' + timerFmt(T.seconds) + ' · Creator Desk';
+}
+function timerStop(){ var T = state.timer; clearInterval(T.interval); clearTimeout(T.endT); T.interval = null; T.endT = null; if(T.running){ T.seconds = timerRemaining(); T.running = false; } document.title = 'Creator Desk — controle seus jobs UGC'; timerSave(); }
+function timerStart(){
+  var T = state.timer; if(T.running) return;
+  if(T.seconds <= 0){ T.total = T.total || timerTotalFor(T.mode); T.seconds = T.total; }
+  T.endAt = Date.now() + T.seconds*1000; T.running = true;
+  T.interval = setInterval(timerUpdateUI, 1000);
+  clearTimeout(T.endT); T.endT = setTimeout(timerCheckEnd, T.seconds*1000 + 80);
+  timerSave(); timerUpdateUI();
+}
+function timerCheckEnd(){ var T = state.timer; if(T.running && Date.now() >= T.endAt - 300) timerFinish(Date.now() - T.endAt > 60000); else if(T.running){ clearTimeout(T.endT); T.endT = setTimeout(timerCheckEnd, Math.max(200, T.endAt - Date.now() + 80)); } }
+function timerFinish(late){
+  var T = state.timer, wasWork = T.mode === 'work';
+  clearInterval(T.interval); clearTimeout(T.endT); T.interval = null; T.endT = null; T.running = false; T.seconds = 0;
+  document.title = 'Creator Desk — controle seus jobs UGC';
+  timerSave(); timerUpdateUI();
+  var title = wasWork ? '⏱ Tempo de foco concluído!' : '✓ Pausa concluída!';
+  var body = wasWork ? 'Hora de uma pausa 🌿' : 'Bora focar de novo 🌸';
+  showToast(title + ' ' + body);
+  if(!late) chimePlay();
+  sysNotify(title, body + (late ? ' (terminou enquanto o app estava fechado)' : ''), 'cd-timer', '/#planner');
+}
+function timerRestore(){
+  var s = null; try{ s = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); }catch(e){}
+  if(!s) return; var T = state.timer;
+  T.mode = s.mode || 'work'; T.total = s.total || timerTotalFor(T.mode); T.seconds = s.seconds != null ? s.seconds : T.total;
+  if(s.running && s.endAt){
+    T.endAt = s.endAt; T.running = true;
+    if(Date.now() >= s.endAt){ timerFinish(true); return; }
+    T.interval = setInterval(timerUpdateUI, 1000);
+    T.endT = setTimeout(timerCheckEnd, s.endAt - Date.now() + 80);
+  }
+}
 function initTimer(){
   var T = state.timer;
-  function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
-  function totalFor(mode){ return mode==='work'?25*60:mode==='break'?5*60:15*60; }
-  function updateUI(){
-    var lbl = document.getElementById('timerLabel');
-    var modeLbl = document.getElementById('timerModeLabel');
-    var prog = document.getElementById('timerProgress');
-    var btn = document.getElementById('timerToggle');
-    if(lbl) lbl.textContent = fmt(T.seconds);
-    if(modeLbl) modeLbl.textContent = T.mode==='work'?'FOCO':T.mode==='break'?'PAUSA':'PAUSA LONGA';
-    if(btn) btn.textContent = T.running ? '⏸ Pausar' : '▶ Iniciar';
-    if(prog){
-      var total = totalFor(T.mode);
-      var pct = T.seconds/total;
-      var circ = 2*Math.PI*52;
-      prog.setAttribute('stroke-dashoffset', circ*(1-pct));
-      prog.setAttribute('stroke', T.mode==='work' ? 'var(--magenta)' : 'var(--sage)');
-    }
-  }
-  function tick(){
-    if(T.seconds>0){ T.seconds--; updateUI(); }
-    else {
-      clearInterval(T.interval); T.running=false;
-      showToast(T.mode==='work'?'⏱ Tempo de foco concluído! Faça uma pausa.':'✓ Pausa concluída! Hora de focar.');
-      updateUI();
-    }
-  }
+  function setMode(mode, secs){ timerStop(); T.mode = mode; T.total = secs || timerTotalFor(mode); T.seconds = T.total; timerSave(); timerUpdateUI(); }
   var toggleBtn = document.getElementById('timerToggle');
-  var resetBtn = document.getElementById('timerReset');
-  var workBtn = document.getElementById('timerWork');
-  var breakBtn = document.getElementById('timerBreak');
-  var longBtn = document.getElementById('timerLong');
-
   if(toggleBtn) toggleBtn.addEventListener('click', function(){
-    if(T.running){ clearInterval(T.interval); T.running=false; }
-    else { T.interval=setInterval(tick,1000); T.running=true; }
-    updateUI();
+    if(T.running){ timerStop(); timerUpdateUI(); return; }
+    chimePrime();
+    if(sysNotifSupported() && Notification.permission === 'default') sysNotifAsk().then(function(p){ if(p === 'granted') showToast('🔔 Combinado! Te aviso quando o timer acabar.'); });
+    else if(sysNotifState() === 'ios-install' && !window._timerIosHint){ window._timerIosHint = 1; showToast('📲 Pra receber o aviso no iPhone/iPad, adicione o app à Tela de Início.'); }
+    timerStart();
   });
-  if(resetBtn) resetBtn.addEventListener('click', function(){
-    clearInterval(T.interval); T.running=false;
-    T.seconds = totalFor(T.mode);
-    updateUI();
-  });
-  if(workBtn) workBtn.addEventListener('click', function(){
-    clearInterval(T.interval); T.running=false; T.mode='work'; T.seconds=25*60; updateUI();
-  });
-  if(breakBtn) breakBtn.addEventListener('click', function(){
-    clearInterval(T.interval); T.running=false; T.mode='break'; T.seconds=5*60; updateUI();
-  });
-  if(longBtn) longBtn.addEventListener('click', function(){
-    clearInterval(T.interval); T.running=false; T.mode='long'; T.seconds=15*60; updateUI();
-  });
-
-  var customSet = document.getElementById('timerCustomSet');
-  var customInput = document.getElementById('timerCustomMin');
+  var resetBtn = document.getElementById('timerReset');
+  if(resetBtn) resetBtn.addEventListener('click', function(){ setMode(T.mode, T.total); });
+  var workBtn = document.getElementById('timerWork'), breakBtn = document.getElementById('timerBreak'), longBtn = document.getElementById('timerLong');
+  if(workBtn) workBtn.addEventListener('click', function(){ setMode('work'); });
+  if(breakBtn) breakBtn.addEventListener('click', function(){ setMode('break'); });
+  if(longBtn) longBtn.addEventListener('click', function(){ setMode('long'); });
+  var customSet = document.getElementById('timerCustomSet'), customInput = document.getElementById('timerCustomMin');
   if(customSet) customSet.addEventListener('click', function(){
     var mins = parseInt(customInput.value, 10);
     if(!mins || mins<1 || mins>120){ showToast('Digite um valor entre 1 e 120 minutos.'); return; }
-    clearInterval(T.interval); T.running=false; T.mode='work'; T.seconds=mins*60;
-    customInput.value='';
-    updateUI();
+    setMode('work', mins*60); customInput.value = '';
     showToast('Timer definido para '+mins+' min. ✓');
   });
-  if(customInput) customInput.addEventListener('keydown', function(e){
-    if(e.key==='Enter') customSet && customSet.click();
-  });
-
-  updateUI();
+  if(customInput) customInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') customSet && customSet.click(); });
+  timerUpdateUI();
 }
 
 /* Returns auto checklist items derived from job deadlines (not stored separately —
@@ -6663,6 +6750,7 @@ function unreadNotifications(){
 }
 
 function renderNotifBell(){
+  setTimeout(function(){ sysNotifCheck(); }, 2000);
   var unread = unreadNotifications();
   var count = unread.length;
   var html = '<button class="notif-bell-btn" id="notifBellBtn" aria-label="Notificações">🔔' +
@@ -6691,6 +6779,7 @@ function toggleNotifPanel(anchorBtn){
       '<div class="notif-panel-head"><h3>Notificações</h3>' +
         (notifs.length>0 ? '<button class="notif-mark-all" id="notifMarkAll">marcar tudo como lida</button>' : '') +
       '</div>' +
+      (function(){ var st = sysNotifState(); return '<button type="button" class="notif-sys'+(st==='granted'?' ok':(st==='default'?'':' info'))+'" id="notifSysBtn">'+escapeHtml(sysNotifHintText(st))+'</button>'; })() +
       '<div class="notif-list">' +
         (notifs.length===0 ? '<div class="notif-empty">Tudo em dia por aqui. 🌿</div>' :
           notifs.map(function(n){
@@ -6707,6 +6796,12 @@ function toggleNotifPanel(anchorBtn){
   root.innerHTML = html;
 
   document.getElementById('notifOverlay').addEventListener('click', closeNotifPanel);
+  var sysBtn = document.getElementById('notifSysBtn');
+  if(sysBtn) sysBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(sysNotifState() !== 'default') return;
+    sysNotifEnable().then(function(){ var st = sysNotifState(); sysBtn.textContent = sysNotifHintText(st); sysBtn.className = 'notif-sys' + (st === 'granted' ? ' ok' : ' info'); });
+  });
   var markAllBtn = document.getElementById('notifMarkAll');
   if(markAllBtn) markAllBtn.addEventListener('click', function(){
     notifs.forEach(function(n){ state.notificationsRead[n.id] = true; });
@@ -11996,8 +12091,14 @@ function applyBrandLogo(){
 }
 
 /* ---------------- init ---------------- */
-window.addEventListener('scroll', function(){ if(state.notifPanelOpen) closeNotifPanel(); }, true);
-window.addEventListener('resize', function(){ if(state.notifPanelOpen) closeNotifPanel(); });
+window.addEventListener('scroll', function(e){
+  if(!state.notifPanelOpen) return;
+  var p = document.getElementById('notifPanel');
+  if(p && e.target && e.target.nodeType === 1 && (e.target === p || p.contains(e.target))) return;
+  closeNotifPanel();
+}, true);
+var _notifLastW = window.innerWidth;
+window.addEventListener('resize', function(){ if(state.notifPanelOpen && Math.abs(window.innerWidth - _notifLastW) > 40) closeNotifPanel(); _notifLastW = window.innerWidth; });
 
 (async function init(){
   applyBrandLogo();
