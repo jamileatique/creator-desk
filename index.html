@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261205145256" />
+<meta name="cd-build" content="20261205145625" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -1649,11 +1649,12 @@
         color:rgba(60,40,40,0.4);font-size:15px;padding:4px;
       ">👁</button>
       <div style="text-align:right;margin-top:6px;">
-        <span style="font-size:12px;color:rgba(60,40,40,0.45);cursor:pointer;">Esqueceu?</span>
+        <span id="forgotPwd" role="button" tabindex="0" style="font-size:12px;color:rgba(60,40,40,0.55);cursor:pointer;text-decoration:underline;">Esqueceu a senha?</span>
       </div>
     </div>
 
     <!-- erro -->
+    <div id="loginInfo" style="display:none;font-size:12.5px;color:#2f6b3a;margin-bottom:12px;padding:8px 12px;background:rgba(47,107,58,0.08);border-radius:10px;text-align:left;"></div>
     <div id="loginError" style="display:none;font-size:12.5px;color:#a93226;margin-bottom:12px;padding:8px 12px;background:rgba(169,50,38,0.08);border-radius:10px;text-align:left;"></div>
 
     <!-- botão entrar -->
@@ -1739,6 +1740,7 @@
     <div class="sidebar-foot" id="syncFoot">
       <div id="syncStatusText"><span class="sync-dot off"></span>Carregando...</div>
       <div id="syncUserEmail" style="display:none;"></div>
+      <button class="btn btn-sm btn-ghost" id="btnChangePwd" type="button" style="display:none;">🔑 senha</button>
       <button class="btn btn-sm btn-ghost" id="btnCloudAuth" type="button" style="display:none;">Entrar com Google</button>
       <button class="btn btn-sm btn-ghost tour-again" id="btnTourAgain" type="button">❓ tutorial</button>
       <button class="btn btn-sm btn-ghost tour-again" id="btnInstall" type="button">📲 instalar app</button>
@@ -2092,6 +2094,7 @@ function updateSyncUI(){
     emailEl.style.display = 'block';
     emailEl.textContent = cloudUser.email || 'Conta conectada';
     btn.textContent = 'Sair';
+    var pw = document.getElementById('btnChangePwd'); if(pw) pw.style.display = cloudUser.email ? 'inline-flex' : 'none';
     if(cloudSyncStatus === 'pending'){
       setCloudSyncStatus('pending', 'Salvando na nuvem...');
     } else {
@@ -2099,13 +2102,71 @@ function updateSyncUI(){
     }
   } else {
     emailEl.style.display = 'none';
+    var pw2 = document.getElementById('btnChangePwd'); if(pw2) pw2.style.display = 'none';
     btn.textContent = 'Entrar com Google';
     setCloudSyncStatus('off', 'Entre para sincronizar entre celular e computador');
   }
 }
+function openPasswordModal(){
+  var u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+  if(!u || !u.email){ showToast('Entre na sua conta primeiro 🔑'); return; }
+  var hasPwd = (u.providerData || []).some(function(p){ return p && p.providerId === 'password'; });
+  var root = document.getElementById('modalRoot');
+  var body = hasPwd ?
+      '<p class="theme-section-sub">Conta: <strong>'+escapeHtml(u.email)+'</strong></p>' +
+      '<div class="field"><label for="pwCur">Senha atual</label><input id="pwCur" type="password" autocomplete="current-password" /></div>' +
+      '<div class="field"><label for="pwNew">Nova senha</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres" /></div>' +
+      '<div class="field"><label for="pwNew2">Repita a nova senha</label><input id="pwNew2" type="password" autocomplete="new-password" /></div>' +
+      '<p id="pwMsg" style="display:none;font-size:12.5px;margin:0 0 12px;"></p>' +
+      '<p style="font-size:12px;color:var(--ink-soft);margin:0 0 14px;">Não lembra a atual? <a href="#" id="pwForgot">Recebe um link por email</a> 💌</p>' +
+      '<div class="modal-actions"><button class="btn btn-ghost" id="pwCancel">cancelar</button><button class="btn btn-primary" id="pwSave">Trocar senha</button></div>'
+    :
+      '<p class="theme-section-sub">Você entra com o <strong>Google</strong> ('+escapeHtml(u.email)+'), então sua senha é a da sua conta Google e muda lá, em myaccount.google.com.</p>' +
+      '<p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 14px;">Se quiser também entrar com email e senha no Creator Desk, mandamos um link pro seu email pra você criar uma.</p>' +
+      '<p id="pwMsg" style="display:none;font-size:12.5px;margin:0 0 12px;"></p>' +
+      '<div class="modal-actions"><button class="btn btn-ghost" id="pwCancel">fechar</button><button class="btn btn-primary" id="pwForgotBtn">💌 Criar senha por email</button></div>';
+  root.innerHTML = '<div class="overlay" id="pwOverlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:420px;">' +
+    '<div class="modal-head"><h2>🔑 Sua senha</h2><button class="modal-close" id="pwClose" aria-label="Fechar">✕</button></div>' + body + '</div></div>';
+  function close(){ root.innerHTML = ''; }
+  function msg(t, ok){ var m = document.getElementById('pwMsg'); m.textContent = t; m.style.display = 'block'; m.style.color = ok ? 'var(--sage-deep)' : '#a93226'; }
+  function sendLink(e){
+    if(e) e.preventDefault();
+    firebase.auth().languageCode = 'pt';
+    firebase.auth().sendPasswordResetEmail(u.email)
+      .then(function(){ msg('💌 Link enviado pra '+u.email+'. Olha também o spam.', true); })
+      .catch(function(er){ msg(er.code === 'auth/too-many-requests' ? 'Muitas tentativas. Espera uns minutinhos.' : er.message); });
+  }
+  document.getElementById('pwClose').addEventListener('click', close);
+  document.getElementById('pwCancel').addEventListener('click', close);
+  document.getElementById('pwOverlay').addEventListener('click', function(e){ if(e.target.id === 'pwOverlay') close(); });
+  if(!hasPwd){ document.getElementById('pwForgotBtn').addEventListener('click', sendLink); return; }
+  document.getElementById('pwForgot').addEventListener('click', sendLink);
+  document.getElementById('pwCur').focus();
+  var save = document.getElementById('pwSave');
+  save.addEventListener('click', function(){
+    var cur = document.getElementById('pwCur').value, n1 = document.getElementById('pwNew').value, n2 = document.getElementById('pwNew2').value;
+    if(!cur || !n1){ msg('Preenche a senha atual e a nova.'); return; }
+    if(n1.length < 6){ msg('A nova senha precisa ter pelo menos 6 caracteres.'); return; }
+    if(n1 !== n2){ msg('As duas senhas novas não estão iguais.'); return; }
+    if(n1 === cur){ msg('A nova senha é igual à atual.'); return; }
+    save.disabled = true; save.textContent = 'Trocando...';
+    var cred = firebase.auth.EmailAuthProvider.credential(u.email, cur);
+    u.reauthenticateWithCredential(cred)
+      .then(function(){ return u.updatePassword(n1); })
+      .then(function(){ close(); showToast('🔑 Senha trocada! Use a nova no próximo login.'); })
+      .catch(function(er){
+        save.disabled = false; save.textContent = 'Trocar senha';
+        var c = er && er.code;
+        msg(c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials' ? 'A senha atual não confere.'
+          : c === 'auth/weak-password' ? 'Essa senha é fraca demais, tenta uma mais longa.'
+          : c === 'auth/too-many-requests' ? 'Muitas tentativas. Espera uns minutinhos.' : (er && er.message) || 'Não deu certo, tenta de novo.');
+      });
+  });
+}
 function setupCloudAuthUI(){
   var btn = document.getElementById('btnCloudAuth');
   if(!btn) return;
+  var pwBtn = document.getElementById('btnChangePwd'); if(pwBtn) pwBtn.addEventListener('click', openPasswordModal);
   btn.addEventListener('click', function(){
     if(!isCloudConfigured()){
       showToast('Configure o Firebase no arquivo antes de usar a nuvem.');
@@ -12254,6 +12315,25 @@ window.addEventListener('resize', function(){ if(state.notifPanelOpen && Math.ab
         .then(function(){ showApp(); })
         .catch(function(e){ showErrLogin(errDiv, e.message); });
     });
+
+    // esqueci a senha → email de redefinição
+    var forgot = document.getElementById('forgotPwd'), infoDiv = document.getElementById('loginInfo');
+    var resetOk = '💌 Se esse email tiver conta, chegou um link pra criar uma senha nova. Olha também o spam.';
+    function sendReset(){
+      var email = emailInput.value.trim();
+      errDiv.style.display = 'none'; infoDiv.style.display = 'none';
+      if(!email){ showErrLogin(errDiv, 'Escreve seu email aqui em cima e toca em "Esqueceu a senha?" de novo 💌'); emailInput.focus(); return; }
+      if(typeof firebase === 'undefined'){ showErrLogin(errDiv, 'Firebase não disponível.'); return; }
+      firebase.auth().languageCode = 'pt';
+      firebase.auth().sendPasswordResetEmail(email)
+        .then(function(){ infoDiv.textContent = resetOk; infoDiv.style.display = 'block'; })
+        .catch(function(e){
+          if(e.code === 'auth/user-not-found'){ infoDiv.textContent = resetOk; infoDiv.style.display = 'block'; }
+          else showErrLogin(errDiv, e.code === 'auth/invalid-email' ? 'Esse email parece incompleto.' : e.code === 'auth/too-many-requests' ? 'Muitas tentativas. Espera uns minutinhos e tenta de novo.' : e.message);
+        });
+    }
+    forgot.addEventListener('click', sendReset);
+    forgot.addEventListener('keydown', function(e){ if(e.key === 'Enter') sendReset(); });
 
     // login com email/senha
     loginBtn.addEventListener('click', function(){ tryEmailLogin(); });
