@@ -5,7 +5,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2" />
+<meta name="cd-build" content="20261205142803" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -1233,6 +1235,19 @@
   .notif-item.unread .notif-text{font-weight:600;}
   .notif-dot-new{width:6px; height:6px; border-radius:50%; background:var(--magenta); flex-shrink:0; margin-top:6px;}
   .notif-overlay{position:fixed; inset:0; z-index:89; touch-action:none;}
+  .cd-ask{position:fixed; left:50%; top:max(10px, env(safe-area-inset-top)); width:min(380px, calc(100vw - 20px)); transform:translate(-50%, -140%); transition:transform .35s cubic-bezier(.2,.9,.3,1.2); z-index:10050;
+    background:rgba(250,246,243,.82); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); border-radius:22px; padding:12px 14px 12px; box-shadow:0 14px 40px -10px rgba(40,20,28,.35), 0 0 0 .5px rgba(0,0,0,.08); font-family:-apple-system, 'Inter', sans-serif; color:#1d1416;}
+  .cd-ask.in{transform:translate(-50%, 0);}
+  .cd-ask-top{display:flex; align-items:center; gap:7px; margin-bottom:6px;}
+  .cd-ask-ico{width:20px; height:20px; border-radius:5px;}
+  .cd-ask-app{font-size:11.5px; letter-spacing:.04em; color:rgba(29,20,22,.6); font-weight:500;}
+  .cd-ask-time{margin-left:auto; font-size:11.5px; color:rgba(29,20,22,.45);}
+  .cd-ask-title{font-size:15px; font-weight:600; margin-bottom:2px;}
+  .cd-ask-body{font-size:13.5px; line-height:1.35; color:rgba(29,20,22,.8);}
+  .cd-ask-btns{display:flex; gap:8px; margin-top:11px;}
+  .cd-ask-btns button{flex:1; border:0; border-radius:12px; padding:10px; font:inherit; font-size:14px; font-weight:600; cursor:pointer;}
+  .cd-ask-no{background:rgba(29,20,22,.07); color:#1d1416;}
+  .cd-ask-yes{background:#8E3B52; color:#fff;}
   .notif-sys{display:block; width:calc(100% - 12px); margin:8px 6px 2px; padding:9px 12px; border-radius:10px; border:1px dashed var(--line); background:var(--lilac); color:var(--ink); font:inherit; font-size:12px; font-weight:600; text-align:left; cursor:pointer; line-height:1.4;}
   .notif-sys.ok{border-style:solid; background:var(--sage-tint); color:var(--sage-deep); cursor:default;}
   .notif-sys.info{cursor:default; font-weight:500; color:var(--ink-soft);}
@@ -2402,6 +2417,7 @@ async function loadAll(){
   }
 
   state.loaded = true;
+  setTimeout(function(){ try{ notifPromptMaybe(); }catch(e){} }, 2500);
 }
 function saveJobs(){ return saveKey(STORE.jobs, state.jobs); }
 function saveBrands(){ return saveKey(STORE.brands, state.brands); }
@@ -10666,7 +10682,53 @@ var _installPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); _installPrompt = e; });
 window.addEventListener('appinstalled', function(){ _installPrompt = null; var b = document.getElementById('btnInstall'); if(b) b.style.display = 'none'; showToast('Creator Desk instalado! 🌸'); });
 if('serviceWorker' in navigator && location.protocol === 'https:'){
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(function(r){ try{ r.update(); }catch(e){} }).catch(function(){}); });
+}
+/* ---- atualização automática (app na tela de início não fica na versão antiga) ---- */
+var CD_BUILD = (document.querySelector('meta[name="cd-build"]') || {}).content || '';
+var _updBusy = false, _updLast = 0;
+function appUpdateCheck(force){
+  if(!CD_BUILD || _updBusy || location.protocol !== 'https:' || !window.fetch) return;
+  var now = Date.now(); if(!force && now - _updLast < 3*60000) return;
+  _updLast = now; _updBusy = true;
+  fetch('/?_v=' + now, {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+    _updBusy = false;
+    var m = t.match(/<meta name="cd-build" content="([^"]+)"/);
+    if(m && m[1] !== CD_BUILD) appUpdateApply();
+  }).catch(function(){ _updBusy = false; });
+}
+function appUpdateApply(){
+  var a = document.activeElement, typing = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+  if(document.visibilityState === 'visible' && (typing || document.querySelector('#modalRoot .overlay'))){ _updLast = 0; return; }
+  if(document.visibilityState !== 'visible'){ location.reload(); return; }
+  showToast('✨ Versão nova do Creator Desk! Atualizando…');
+  setTimeout(function(){ location.reload(); }, 2500);
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') appUpdateCheck(); });
+window.addEventListener('pageshow', function(e){ if(e.persisted) appUpdateCheck(true); });
+window.addEventListener('focus', function(){ appUpdateCheck(); });
+setInterval(function(){ if(document.visibilityState === 'visible') appUpdateCheck(); }, 10*60000);
+setTimeout(function(){ appUpdateCheck(true); }, 4000);
+
+/* ---- convite pra ativar notificações (estilo aviso de celular) ---- */
+var NOTIF_ASK_KEY = 'ugc_notif_ask_v1';
+function notifPromptMaybe(){
+  if(!sysNotifSupported() || Notification.permission !== 'default') return;
+  var ls = document.getElementById('loginScreen'); if(ls && ls.style.display !== 'none') return;
+  if(document.getElementById('cdNotifAsk')) return;
+  var last = 0; try{ last = +localStorage.getItem(NOTIF_ASK_KEY) || 0; }catch(e){}
+  if(Date.now() - last < 5*864e5) return;
+  var el = document.createElement('div');
+  el.id = 'cdNotifAsk'; el.className = 'cd-ask'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Ativar notificações');
+  el.innerHTML = '<div class="cd-ask-top"><img src="/icon-192.png" alt="" class="cd-ask-ico"><span class="cd-ask-app">CREATOR DESK</span><span class="cd-ask-time">agora</span></div>' +
+    '<div class="cd-ask-title">Ativar notificações? 🔔</div>' +
+    '<div class="cd-ask-body">Te aviso quando o timer de foco acabar e quando tiver entrega chegando.</div>' +
+    '<div class="cd-ask-btns"><button type="button" class="cd-ask-no">Agora não</button><button type="button" class="cd-ask-yes">Permitir</button></div>';
+  document.body.appendChild(el);
+  requestAnimationFrame(function(){ el.classList.add('in'); });
+  function close(){ try{ localStorage.setItem(NOTIF_ASK_KEY, String(Date.now())); }catch(e){} el.classList.remove('in'); setTimeout(function(){ el.remove(); }, 350); }
+  el.querySelector('.cd-ask-no').addEventListener('click', close);
+  el.querySelector('.cd-ask-yes').addEventListener('click', function(){ close(); sysNotifEnable(); });
 }
 function isStandaloneApp(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
 function openInstallHelp(){
