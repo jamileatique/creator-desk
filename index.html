@@ -7,17 +7,16 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261205145041" />
+<meta name="cd-build" content="20261205145256" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Creator Desk" />
 <title>Creator Desk — controle seus jobs UGC</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='p' cx='35%25' cy='30%25' r='75%25'%3E%3Cstop offset='0%25' stop-color='%23FCEFE6'/%3E%3Cstop offset='55%25' stop-color='%23F3D9CE'/%3E%3Cstop offset='100%25' stop-color='%23E3A9A0'/%3E%3C/radialGradient%3E%3CradialGradient id='c' cx='50%25' cy='40%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%236B4A4E'/%3E%3Cstop offset='100%25' stop-color='%233A2B2A'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate(50,52)'%3E%3Cg fill='url(%23p)' stroke='%23C98FA0' stroke-width='0.8' stroke-opacity='0.6'%3E%3Cpath d='M0,-3 C12,-10 13,-26 0,-37 C-13,-26 -12,-10 0,-3 Z' transform='rotate(0)'/%3E%3Cpath d='M0,-3 C12,-10 13,-26 0,-37 C-13,-26 -12,-10 0,-3 Z' transform='rotate(60)'/%3E%3Cpath d='M0,-3 C12,-10 13,-26 0,-37 C-13,-26 -12,-10 0,-3 Z' transform='rotate(120)'/%3E%3Cpath d='M0,-3 C12,-10 13,-26 0,-37 C-13,-26 -12,-10 0,-3 Z' transform='rotate(180)'/%3E%3Cpath d='M0,-3 C12,-10 13,-26 0,-37 C-13,-26 -12,-10 0,-3 Z' transform='rotate(240)'/%3E%3Cpath d='M0,-3 C12,-10 13,-26 0,-37 C-13,-26 -12,-10 0,-3 Z' transform='rotate(300)'/%3E%3C/g%3E%3Ccircle r='9' fill='url(%23c)'/%3E%3Cg fill='%232A1F1E' opacity='0.5'%3E%3Ccircle cx='-3' cy='-2' r='1'/%3E%3Ccircle cx='2' cy='-3' r='0.8'/%3E%3Ccircle cx='4' cy='1' r='1'/%3E%3Ccircle cx='-1' cy='3' r='0.9'/%3E%3Ccircle cx='-4' cy='1' r='0.7'/%3E%3Ccircle cx='1' cy='2' r='0.8'/%3E%3Ccircle cx='0' cy='-1' r='0.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --blush:#F3E7DD;
@@ -106,6 +105,9 @@
     background-position:center;
   }
   .brand-name{font-size:17px; font-weight:600;}
+  .brand-mark.brand-mark-cam{width:46px; height:36px; border-radius:0; background-color:transparent; background-size:contain; background-repeat:no-repeat; filter:drop-shadow(0 2px 3px rgba(40,25,20,.18));}
+  .brand-name.brand-name-logo{font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:22px; letter-spacing:0; line-height:1; color:var(--ink);}
+  .brand-name-logo .bn-desk{color:#6E1F2B;}
   .brand-sub{font-size:11px; color:var(--ink-faint); margin-top:1px;}
 
   .nav{display:flex; flex-direction:column; gap:2px;}
@@ -1614,8 +1616,7 @@
   ">
     <!-- logo -->
     <div style="margin-bottom:28px;">
-      <span style="font-size:36px;">🌸</span>
-      <h1 style="font-family:'Fraunces',serif;font-size:30px;color:#2B1A1E;margin:8px 0 4px;font-weight:700;letter-spacing:-.02em;">Creator Desk</h1>
+      <img src="/logo-full.png?v=1" alt="Creator Desk" width="130" height="179" style="display:block;margin:0 auto 10px;width:130px;height:auto;" />
       <p style="font-size:13px;color:rgba(60,40,40,0.55);margin:0;">controle de jobs UGC</p>
     </div>
 
@@ -1713,7 +1714,7 @@
     <div class="brand">
       <div class="brand-mark" id="brandMark"></div>
       <div>
-        <div class="brand-name">Creator Desk</div>
+        <div class="brand-name brand-name-logo">Creator <span class="bn-desk">Desk</span></div>
         <div class="brand-sub">gestão para creators UGC</div>
       </div>
     </div>
@@ -12158,7 +12159,8 @@ function applyBrandLogo(){
   var el = document.getElementById('brandMark');
   if(!el) return;
   var encoded = encodeURIComponent(BRAND_LOGO_SVG);
-  el.style.backgroundImage = "url('data:image/svg+xml," + encoded + "')";
+  el.style.backgroundImage = "url('/logo-camera.png?v=1')";
+  el.classList.add('brand-mark-cam');
   el.textContent = '';
 }
 
