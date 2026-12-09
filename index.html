@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209174531" />
+<meta name="cd-build" content="20261209175028" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -1537,6 +1537,8 @@
   .stk-dh b{font-family:'Fraunces',serif; font-size:18px; color:var(--magenta-deep); font-weight:600;}
   .stk-dh{flex-wrap:wrap;}
   .stk-dh-sub{order:3; width:100%; font-size:12px; color:var(--ink-faint); margin-top:-2px;}
+  .stk-sync{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--ink-soft); padding:2px 2px 8px;}
+  .stk-sync button{border:1px solid var(--line); background:var(--paper); border-radius:999px; font:inherit; font-size:11.5px; padding:4px 10px; cursor:pointer; color:var(--ink); white-space:nowrap;}
   .stk-min{margin-left:auto; border:0; background:transparent; color:var(--magenta-deep); width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:14px;}
   .stk-min:hover{background:var(--magenta-tint);}
   .stk-close{ border:0; background:var(--magenta-tint); color:var(--magenta-deep); width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:13px;}
@@ -10611,6 +10613,7 @@ function stkDrawDrawer(loading){
   var isMine = !!cur.mine, hasMine = (_stkMine || []).some(function(x){ return x.pack === cur.mine; });
   d.innerHTML =
     '<div class="stk-dh"><b>🩷 Figurinhas</b><span class="stk-dh-sub">colando em: '+escapeHtml(stkWhereLabel())+'</span><button type="button" class="stk-min" id="stkMin" aria-label="Minimizar">'+(d.classList.contains('min')?'▴':'▾')+'</button><button type="button" class="stk-close" id="stkClose" aria-label="Fechar">✕</button></div>' +
+    (stkPageMode() === 'pg' ? '<div class="stk-sync" id="stkSync"><span id="stkSyncTxt">☁️ conferindo a conta…</span><button type="button" id="stkSyncBtn">🔄 buscar da conta</button></div>' : '') +
     '<div class="stk-tabs">' + tabs.map(function(t){ return '<button type="button" class="stk-tab'+(t.key===_stkTab?' active':'')+'" data-stk-tab="'+escapeHtml(t.key)+'">'+escapeHtml(t.label)+'</button>'; }).join('') + '</div>' +
     '<div class="stk-grid">' + grid + '</div>' +
     '<div class="stk-foot"><button type="button" class="btn btn-sm btn-primary" id="stkUp"'+(_stkBusy?' disabled':'')+'>'+(_stkBusy?'Subindo…':(isMine?'⬆️ Subir nesta pasta':'⬆️ Subir as minhas'))+'</button>' +
@@ -10622,7 +10625,25 @@ function stkDrawDrawer(loading){
   var at = d.querySelector('.stk-tab.active'), tb = d.querySelector('.stk-tabs');
   if(at && tb && (at.offsetTop < tb.scrollTop || at.offsetTop > tb.scrollTop + tb.clientHeight - 20)) tb.scrollTop = at.offsetTop - 6;
 }
+function stkSyncInfo(){
+  var t = document.getElementById('stkSyncTxt'); if(!t) return;
+  var key = stkPageKey(), here = (pageStk()[key] || []).length;
+  if(!lookShared()){ t.textContent = '📱 ' + here + ' nesta página · visual só deste aparelho (não vai pra conta)'; return; }
+  var r = nbRef(); if(!r){ t.textContent = here + ' nesta página · sem login'; return; }
+  r.collection('settings').doc('pageStickers').get().then(function(d){
+    var c = d.exists ? (pgFromDoc(d.data())[key] || []).length : 0;
+    var tt = document.getElementById('stkSyncTxt'); if(!tt) return;
+    tt.textContent = (here === c ? '☁️ ' : '⚠️ ') + here + ' nesta página · ' + c + ' na conta' + (here === c ? ' ✓' : '');
+  }).catch(function(e){ var tt = document.getElementById('stkSyncTxt'); if(tt) tt.textContent = '⚠️ não consegui ler a conta: ' + (e && (e.code || e.message) || 'erro'); });
+}
 function stkBindDrawer(d){
+  setTimeout(function(){ stkSyncInfo();
+  var sb = document.getElementById('stkSyncBtn');
+  if(sb && !sb._b){ sb._b = 1; sb.addEventListener('click', async function(){
+    sb.disabled = true; sb.textContent = 'buscando…';
+    await loadPageStickersFromCloud(); stkMountPage(); stkSyncInfo();
+    sb.disabled = false; sb.textContent = '🔄 buscar da conta';
+   }); } }, 50);
   d.addEventListener('submit', function(e){
     e.preventDefault(); var f = _stkForm; if(!f) return;
     var name = stkFolderName((d.querySelector('#stkFormIn') || {}).value);
