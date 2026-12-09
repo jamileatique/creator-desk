@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209175637" />
+<meta name="cd-build" content="20261209180038" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -493,6 +493,9 @@
   .home-fig-row .home-fig-item{flex:0 0 64px; width:64px; height:64px; scroll-snap-align:start;}
   .home-fig-arr{flex:0 0 auto; border:0; background:transparent; font-size:22px; line-height:1; color:var(--ink-soft); cursor:pointer; padding:4px 6px;}
   .hw-enf-ico{font-size:20px; width:26px; text-align:center;}
+  body.home-editing .hw-bow{pointer-events:auto; cursor:grab; touch-action:none; z-index:6; outline:1.5px dashed rgba(110,31,43,.5); outline-offset:3px; border-radius:12px;}
+  body.home-editing .hw-bow.hw-bow-drag{cursor:grabbing; opacity:.85;}
+  .hw-bow.hw-bow-moved{transform:rotate(8deg);}
   .hw-tools{width:max-content; max-width:calc(100% - 12px); flex-wrap:wrap; justify-content:center;}
   .hw-enf-btn.is-off{opacity:.45; filter:grayscale(.6);}
   .home-enf-row{align-items:flex-start;} .home-enf-row > .home-ed-t{align-self:flex-start; padding-top:9px;}
@@ -3352,6 +3355,28 @@ function homeEnfBind(cfg, rerender){
     figBox.querySelectorAll('[data-fig-scroll]').forEach(function(b){ b.addEventListener('click', function(){ row.scrollBy({left: +b.getAttribute('data-fig-scroll') * row.clientWidth * 0.8, behavior:'smooth'}); }); });
     figBox.querySelectorAll('[data-fig-ref]').forEach(function(b){ b.addEventListener('click', function(){ ec.sticker = 'fig'; ec.stickerFig = b.getAttribute('data-fig-ref'); _homeEnfTab = 'fig'; rerender(); }); });
   });
+  document.querySelectorAll('.hw-bow[data-bow]').forEach(function(bw){
+    var i = +bw.getAttribute('data-bow'), sec = bw.closest('.hw');
+    bw.addEventListener('pointerdown', function(e){
+      if(!_homeEdit || !sec) return;
+      e.preventDefault(); e.stopPropagation();
+      var R = sec.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, moved = false;
+      try{ bw.setPointerCapture(e.pointerId); }catch(er){}
+      function pos(ev){ return {x: Math.max(-.06, Math.min(1.06, (ev.clientX - R.left) / R.width)), y: Math.max(-.12, Math.min(1.12, (ev.clientY - R.top) / R.height))}; }
+      function mv(ev){
+        if(!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 6) return;
+        moved = true; bw.classList.add('hw-bow-drag');
+        var p = pos(ev); bw.style.left = 'calc(' + (p.x*100) + '% - 29px)'; bw.style.top = 'calc(' + (p.y*100) + '% - 29px)'; bw.style.right = 'auto';
+      }
+      function up(ev){
+        bw.removeEventListener('pointermove', mv); bw.removeEventListener('pointerup', up); bw.removeEventListener('pointercancel', up);
+        bw.classList.remove('hw-bow-drag');
+        if(moved){ var w = cfg.widgets[i]; if(w){ var p = pos(ev); w.enfPos = {x: +p.x.toFixed(4), y: +p.y.toFixed(4)}; if(!w.enf || w.enf === 'off') w.enf = 'on'; } rerender(); }
+        else homeEnfMenu(bw, cfg, i, rerender);
+      }
+      bw.addEventListener('pointermove', mv); bw.addEventListener('pointerup', up); bw.addEventListener('pointercancel', up);
+    });
+  });
   document.querySelectorAll('[data-home-enfmenu]').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); homeEnfMenu(b, cfg, +b.getAttribute('data-home-enfmenu'), rerender); });
   });
@@ -3362,6 +3387,7 @@ function homeEnfMenu(btn, cfg, i, rerender){
   var st = homeWidgetEnfState(w, i), m = document.createElement('div');
   m.id = 'hwSizeMenu'; m.className = 'hw-size-menu'; m._w = 'enf'+i; m.setAttribute('role', 'menu');
   var opts = [['on','🎀','Igual ao principal','o mesmo da saudação'],['own','✏️','Escolher outro só aqui','emoji ou figurinha diferente'],['off','🚫','Sem enfeite aqui','tira deste widget']];
+  if(w.enfPos && st !== 'off') opts.push(['corner','↗️','Voltar pro canto','arraste o enfeite pra mudar de lugar']);
   m.innerHTML = '<div class="hw-size-menu-h">Enfeite deste widget</div>' + opts.map(function(o){
     return '<button class="hw-size-it'+(st===o[0]?' on':'')+'" role="menuitemradio" aria-checked="'+(st===o[0])+'" data-enf-opt="'+o[0]+'"><span class="hw-enf-ico">'+o[1]+'</span><span><b>'+o[2]+(st===o[0]?' ✓':'')+'</b><small>'+o[3]+'</small></span></button>'; }).join('');
   document.body.appendChild(m);
@@ -3374,6 +3400,7 @@ function homeEnfMenu(btn, cfg, i, rerender){
   setTimeout(function(){ document.addEventListener('pointerdown', outside, true); window.addEventListener('scroll', close, true); document.addEventListener('keydown', esc); }, 0);
   m.querySelectorAll('[data-enf-opt]').forEach(function(it){ it.addEventListener('click', function(){
     var k = it.getAttribute('data-enf-opt'); close();
+    if(k === 'corner'){ delete w.enfPos; rerender(); return; }
     if(k === 'own'){ _homeEnfTarget = i; _homeEnfTab = null; _homeFigPack = null; rerender();
       var rowEl = document.getElementById('homeEnfRow'); if(rowEl) rowEl.scrollIntoView({behavior:'smooth', block:'center'}); return; }
     w.enf = k; if(_homeEnfTarget === i){ _homeEnfTarget = null; _homeEnfTab = null; } rerender();
@@ -3454,9 +3481,9 @@ function renderDashboard(){
       '<div class="home-ed-row"><span class="home-ed-t">Aparelhos</span><div class="look-scope">' +
         '<button class="home-chip'+(lookShared()?' active':'')+'" data-look="all">☁️ Mesmo visual em todos os aparelhos</button>' +
         '<button class="home-chip'+(!lookShared()?' active':'')+'" data-look="device">📱 Visual só deste aparelho</button>' +
-        '<small>'+(lookShared() ? 'Painel, fundo, fotos, tema, fontes e figurinhas iguais no computador, no tablet e no celular.' : 'Este aparelho tem visual próprio: o que você muda aqui não muda os outros (e vice-versa). Seus dados continuam iguais em todos.')+'</small>' +
+        '<small>'+(lookShared() ? 'Tudo o que você muda aqui (painel, fundo, fotos, tema, fontes e figurinhas) muda sozinho nos seus outros aparelhos.' : 'Este aparelho tem visual próprio: o que você muda aqui não muda os outros (e vice-versa). Seus dados continuam iguais em todos.')+'</small>' +
       '</div></div>' +
-      '<div class="home-ed-row"><span class="home-ed-t"></span>' + (lookShared() ? '<button class="btn btn-sm btn-ghost" id="homeSyncAll" title="Manda o visual deste aparelho pra sua conta">☁️ levar o visual deste aparelho pra todos</button>' : '') + '<button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
+      '<div class="home-ed-row"><span class="home-ed-t"></span><button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
     '</div>';
   }
 
@@ -3465,7 +3492,8 @@ function renderDashboard(){
     var def = HOME_WIDGETS[w.id]; if(!def) return;
     if(def.sizes.indexOf(w.size) === -1) w.size = def.sizes[0];
     var stk = homeWidgetEnf(cfg, w, i);
-    var bow = stk ? '<span class="hw-bow" aria-hidden="true">'+stk+'</span>' : '';
+    var bp = w.enfPos && isFinite(w.enfPos.x) && isFinite(w.enfPos.y) ? ' style="left:calc('+(w.enfPos.x*100).toFixed(2)+'% - 29px);top:calc('+(w.enfPos.y*100).toFixed(2)+'% - 29px);right:auto;"' : '';
+    var bow = stk ? '<span class="hw-bow'+(w.enfPos?' hw-bow-moved':'')+'" data-bow="'+i+'"'+bp+(_homeEdit?' title="Arraste pra mudar de lugar · toque pra trocar ou tirar"':' aria-hidden="true"')+'>'+stk+'</span>' : '';
     html += '<section class="hw hw-'+w.size+' hw-t-'+w.id+(_homeEdit && _homeEnfTarget === i ? ' hw-enf-target' : '')+'" data-home-w="'+i+'">' + bow + '<div class="hw-in">' + homeWidgetHtml(w) + '</div>' +
       (_homeEdit ? '<div class="hw-tools">' +
         '<span class="hw-grip" title="Arraste pra mudar de lugar" aria-hidden="true">⠿</span>' +
@@ -3556,18 +3584,14 @@ function renderDashboard(){
     var v = b.getAttribute('data-look');
     if(v === 'device'){ if(!lookShared()) return; setLookScope('device'); showToast('📱 Pronto: este aparelho agora tem visual próprio.'); rerender(); return; }
     if(lookShared()) return;
-    var root = document.getElementById('modalRoot');
-    root.innerHTML = '<div class="overlay" id="lookOverlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:440px;">' +
-      '<div class="modal-head"><h2>☁️ Mesmo visual em todos</h2><button class="modal-close" id="lookClose" aria-label="Fechar">✕</button></div>' +
-      '<p class="theme-section-sub">Qual visual você quer usar em todos os aparelhos?</p>' +
-      '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:6px;">' +
-        '<button class="btn btn-primary" id="lookPush">✨ O deste aparelho</button>' +
-        '<button class="btn btn-ghost" id="lookPull">☁️ O que está salvo na conta</button></div></div></div>';
-    function close(){ root.innerHTML = ''; }
-    document.getElementById('lookClose').addEventListener('click', close);
-    document.getElementById('lookOverlay').addEventListener('click', function(e){ if(e.target.id === 'lookOverlay') close(); });
-    document.getElementById('lookPush').addEventListener('click', async function(){ close(); setLookScope('all'); await homePushEverywhere(); homeLiveSync(); rerender(); });
-    document.getElementById('lookPull').addEventListener('click', async function(){ close(); setLookScope('all'); showToast('Buscando o visual da conta… ☁️'); await lookPullFromCloud(); render(); showToast('Pronto! Visual da conta aplicado 💗'); });
+    setLookScope('all'); showToast('☁️ Buscando seu visual…');
+    (async function(){
+      var has = false;
+      try{ var d = await cloudDb.collection('users').doc(cloudUser.uid).collection('settings').doc('home').get(); has = d.exists && d.data() && d.data().cfg; }catch(e){}
+      if(has){ await lookPullFromCloud(); }
+      else { await homePushEverywhere(); homeLiveSync(); }
+      render(); showToast('☁️ Pronto! Este aparelho agora usa o mesmo visual dos outros.');
+    })();
   }); });
   document.getElementById('homeReset').addEventListener('click', function(){
     if(!confirm('Voltar o painel ao modelo padrão? Suas fotos continuam salvas.')) return;
