@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209172849" />
+<meta name="cd-build" content="20261209173209" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -10729,13 +10729,39 @@ function savePageStk(){
   clearTimeout(_pgSaveT);
   _pgSaveT = setTimeout(function(){
     var r = nbRef(); if(!r) return;
-    var payload = JSON.stringify(pageStk());
-    if(payload.length < 950000) r.collection('settings').doc('pageStickers').set({data: payload}).catch(function(e){ console.error('Erro ao salvar figurinhas da página:', e); });
+    var all = pageStk(), upd = {}, n = 0;
+    Object.keys(all).forEach(function(k){
+      var j = JSON.stringify(all[k] || []);
+      if(_pgSaved[k] !== j){ upd['p_' + k.replace(/[^a-zA-Z0-9_-]/g, '_')] = j; _pgSaved[k] = j; n++; }
+    });
+    if(n) r.collection('settings').doc('pageStickers').set(upd, {merge:true}).catch(function(e){ console.error('Erro ao salvar figurinhas da página:', e); });
   }, 700);
+}
+var _pgSaved = {}, _pgLive = false;
+function pgFromDoc(x){
+  var out = {};
+  if(x && x.data){ try{ out = JSON.parse(x.data) || {}; }catch(e){} }
+  Object.keys(x || {}).forEach(function(f){ if(f.indexOf('p_') === 0){ try{ out[f.slice(2)] = JSON.parse(x[f]); }catch(e){} } });
+  return out;
 }
 async function loadPageStickersFromCloud(){
   var r = nbRef(); if(!r) return;
-  try{ var d = await r.collection('settings').doc('pageStickers').get(); if(d.exists && d.data() && d.data().data){ state.pageStickers = JSON.parse(d.data().data); try{ localStorage.setItem(PG_STK_KEY, d.data().data); }catch(e){} } }catch(e){}
+  try{
+    var d = await r.collection('settings').doc('pageStickers').get();
+    if(d.exists && d.data()){
+      state.pageStickers = pgFromDoc(d.data());
+      Object.keys(state.pageStickers).forEach(function(k){ _pgSaved[k] = JSON.stringify(state.pageStickers[k] || []); });
+      try{ localStorage.setItem(PG_STK_KEY, JSON.stringify(state.pageStickers)); }catch(e){}
+    }
+  }catch(e){}
+  if(!_pgLive){ _pgLive = true;
+    r.collection('settings').doc('pageStickers').onSnapshot(function(d){
+      if(d.metadata.hasPendingWrites || !d.exists || _pgDecor) return;
+      var inc = pgFromDoc(d.data()), all = pageStk(), ch = false;
+      Object.keys(inc).forEach(function(k){ var j = JSON.stringify(inc[k] || []); if(JSON.stringify(all[k] || []) !== j){ all[k] = inc[k]; _pgSaved[k] = j; ch = true; } });
+      if(ch){ try{ localStorage.setItem(PG_STK_KEY, JSON.stringify(all)); }catch(e){} try{ stkMountPage(); }catch(e){} }
+    }, function(){});
+  }
 }
 function stkPageMode(){ if(state.route === 'notebook') return 'nb'; if(state.route === 'checklist' && state.plannerView === 'daily') return 'dp'; return 'pg'; }
 function stkPageKey(){ return state.route === 'checklist' ? 'planner-semana' : String(state.route || 'dashboard'); }
