@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209180340" />
+<meta name="cd-build" content="20261209180910" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -493,6 +493,9 @@
   .home-fig-row .home-fig-item{flex:0 0 64px; width:64px; height:64px; scroll-snap-align:start;}
   .home-fig-arr{flex:0 0 auto; border:0; background:transparent; font-size:22px; line-height:1; color:var(--ink-soft); cursor:pointer; padding:4px 6px;}
   .hw-enf-ico{font-size:20px; width:26px; text-align:center;}
+  #pageContent.stk-decorating .hw-bow{pointer-events:auto; cursor:pointer; touch-action:none; z-index:6;}
+  #pageContent.stk-decorating .hw-bow.sel{outline:1.5px dashed rgba(110,31,43,.6); outline-offset:3px; border-radius:12px;}
+  .stk-bar.hw-bow-bar{position:fixed;}
   body.home-editing .hw-bow{pointer-events:auto; cursor:grab; touch-action:none; z-index:6; outline:1.5px dashed rgba(110,31,43,.5); outline-offset:3px; border-radius:12px;}
   body.home-editing .hw-bow.hw-bow-drag{cursor:grabbing; opacity:.85;}
   .hw-bow.hw-bow-moved{transform:rotate(8deg);}
@@ -3385,6 +3388,43 @@ function homeEnfBind(cfg, rerender){
     b.addEventListener('click', function(e){ e.stopPropagation(); homeEnfMenu(b, cfg, +b.getAttribute('data-home-enfmenu'), rerender); });
   });
 }
+function homeBowBarClose(){ var b = document.getElementById('hwBowBar'); if(b) b.remove(); document.querySelectorAll('.hw-bow.sel').forEach(function(x){ x.classList.remove('sel'); }); }
+document.addEventListener('pointerdown', function(e){
+  var bar = document.getElementById('hwBowBar');
+  if(bar && bar.contains(e.target)) return;
+  var bw = e.target && e.target.closest ? e.target.closest('.hw-bow[data-bow]') : null;
+  var pc = document.getElementById('pageContent');
+  if(!bw || _homeEdit || !pc || !pc.classList.contains('stk-decorating')){ if(bar) homeBowBarClose(); return; }
+  e.preventDefault(); e.stopPropagation();
+  var i = +bw.getAttribute('data-bow'), sec = bw.closest('.hw'), cfg = state.home; if(!sec || !cfg || !cfg.widgets[i]) return;
+  var rr = function(){ homeBowBarClose(); saveHome(); renderDashboard(); };
+  var R = sec.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, moved = false;
+  homeBowBarClose();
+  function pos(ev){ return {x: Math.max(-.06, Math.min(1.06, (ev.clientX - R.left) / R.width)), y: Math.max(-.12, Math.min(1.12, (ev.clientY - R.top) / R.height))}; }
+  function mv(ev){
+    if(!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 6) return;
+    moved = true; bw.classList.add('hw-bow-drag');
+    var p = pos(ev); bw.style.left = 'calc(' + (p.x*100) + '% - 29px)'; bw.style.top = 'calc(' + (p.y*100) + '% - 29px)'; bw.style.right = 'auto';
+  }
+  function up(ev){
+    document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true);
+    bw.classList.remove('hw-bow-drag');
+    var w = cfg.widgets[i];
+    if(moved){ var p = pos(ev); w.enfPos = {x: +p.x.toFixed(4), y: +p.y.toFixed(4)}; if(!w.enf || w.enf === 'off') w.enf = 'on'; rr(); return; }
+    bw.classList.add('sel');
+    var b = document.createElement('div'); b.id = 'hwBowBar'; b.className = 'stk-bar hw-bow-bar';
+    b.innerHTML = '<button type="button" data-bb="menu" title="Trocar o enfeite">🎀 trocar</button>' + (w.enfPos ? '<button type="button" data-bb="corner" title="Voltar pro canto">↗️</button>' : '') + '<button type="button" data-bb="del" title="Tirar o enfeite deste widget">🗑️</button>';
+    document.body.appendChild(b);
+    var r = bw.getBoundingClientRect(), bwid = b.offsetWidth || 160;
+    b.style.left = Math.max(bwid/2 + 8, Math.min(window.innerWidth - bwid/2 - 8, r.left + r.width/2)) + 'px';
+    if(r.top < 70){ b.style.top = (r.bottom + 8) + 'px'; b.style.transform = 'translate(-50%, 0)'; } else b.style.top = (r.top - 8) + 'px';
+    b.querySelector('[data-bb="del"]').addEventListener('click', function(){ w.enf = 'off'; delete w.enfPos; rr(); });
+    var c = b.querySelector('[data-bb="corner"]'); if(c) c.addEventListener('click', function(){ delete w.enfPos; rr(); });
+    b.querySelector('[data-bb="menu"]').addEventListener('click', function(){ homeBowBarClose(); homeEnfMenu(bw, cfg, i, function(){ saveHome(); renderDashboard(); }); });
+  }
+  document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+}, true);
+window.addEventListener('scroll', function(){ if(document.getElementById('hwBowBar')) homeBowBarClose(); }, true);
 function homeEnfMenu(btn, cfg, i, rerender){
   var old = document.getElementById('hwSizeMenu'); if(old){ var same = old._w === 'enf'+i; old.remove(); if(same) return; }
   var w = cfg.widgets[i]; if(!w) return;
