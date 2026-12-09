@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209180038" />
+<meta name="cd-build" content="20261209180340" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -1540,6 +1540,10 @@
   .stk-dh b{font-family:'Fraunces',serif; font-size:18px; color:var(--magenta-deep); font-weight:600;}
   .stk-dh{flex-wrap:wrap;}
   .stk-dh-sub{order:3; width:100%; font-size:12px; color:var(--ink-faint); margin-top:-2px;}
+  @media (min-width:1100px){
+    .main{transition:padding-right .2s ease;}
+    body.stk-open:has(.stk-drawer:not(.min)) .main{padding-right:364px;}
+  }
   .stk-sync{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--ink-soft); padding:2px 2px 8px;}
   .stk-sync button{border:1px solid var(--line); background:var(--paper); border-radius:999px; font:inherit; font-size:11.5px; padding:4px 10px; cursor:pointer; color:var(--ink); white-space:nowrap;}
   .stk-min{margin-left:auto; border:0; background:transparent; color:var(--magenta-deep); width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:14px;}
@@ -10636,7 +10640,6 @@ function stkDrawDrawer(loading){
   var isMine = !!cur.mine, hasMine = (_stkMine || []).some(function(x){ return x.pack === cur.mine; });
   d.innerHTML =
     '<div class="stk-dh"><b>🩷 Figurinhas</b><span class="stk-dh-sub">colando em: '+escapeHtml(stkWhereLabel())+'</span><button type="button" class="stk-min" id="stkMin" aria-label="Minimizar">'+(d.classList.contains('min')?'▴':'▾')+'</button><button type="button" class="stk-close" id="stkClose" aria-label="Fechar">✕</button></div>' +
-    (stkPageMode() === 'pg' ? '<div class="stk-sync" id="stkSync"><span id="stkSyncTxt">☁️ conferindo a conta…</span><button type="button" id="stkSyncBtn">🔄 buscar da conta</button></div>' : '') +
     '<div class="stk-tabs">' + tabs.map(function(t){ return '<button type="button" class="stk-tab'+(t.key===_stkTab?' active':'')+'" data-stk-tab="'+escapeHtml(t.key)+'">'+escapeHtml(t.label)+'</button>'; }).join('') + '</div>' +
     '<div class="stk-grid">' + grid + '</div>' +
     '<div class="stk-foot"><button type="button" class="btn btn-sm btn-primary" id="stkUp"'+(_stkBusy?' disabled':'')+'>'+(_stkBusy?'Subindo…':(isMine?'⬆️ Subir nesta pasta':'⬆️ Subir as minhas'))+'</button>' +
