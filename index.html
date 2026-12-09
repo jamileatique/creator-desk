@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209173209" />
+<meta name="cd-build" content="20261209173635" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -478,6 +478,8 @@
   .home-head h1 .home-fig{height:1.25em; width:auto; vertical-align:-0.28em; margin-left:2px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.15));}
   .hw-bow .home-fig{display:block; width:58px; height:58px; object-fit:contain;}
   .home-fig-pick{flex:1; min-width:0;}
+  .look-scope{display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1; min-width:0;}
+  .look-scope small{flex-basis:100%; font-size:12px; color:var(--ink-soft); line-height:1.4;}
   .home-enf{flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
   .home-enf > .home-ed-opts, .home-enf > .home-fig-pick{width:100%;}
   .home-enf-seg{display:inline-flex; background:rgba(255,255,255,.35); border:1px solid var(--line); border-radius:999px; padding:3px; gap:2px;}
@@ -2380,7 +2382,7 @@ function initCloudSync(){
       try{ previousUid = localStorage.getItem('studio_current_uid'); }catch(e){}
       if(user && previousUid && previousUid !== user.uid){
         // usuário diferente — limpa todos os dados locais
-        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_sort_prefs_v1','ugc_notif_pushed_v1','ugc_timer_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
+        var keysToRemove = Object.values(STORE).concat(['ugc_home_v1','ugc_home_images_v1','ugc_secretary_history_v1','ugc_script_draft_v1','ugc_script_style_v1','ugc_notebook_v1','ugc_nb_ink_v1','ugc_page_stickers_v1','ugc_sticker_folders_v1','ugc_home_images_ts','ugc_home_images_backup','ugc_sort_prefs_v1','ugc_notif_pushed_v1','ugc_timer_v1','ugc_look_scope_v1','ugc_nb_font_v1','ugc_theme_v1','ugc_home_v1','ugc_home_images_v1','ugc_font_v1']);
         keysToRemove.forEach(function(k){
           try{ localStorage.removeItem(k); }catch(e){}
         });
@@ -2476,16 +2478,18 @@ async function loadAll(){
     }catch(e){ /* sem estilo salvo ainda */ }
     try{
       var hRef = cloudDb.collection('users').doc(cloudUser.uid).collection('settings');
-      var hDoc = await hRef.doc('home').get();
-      if(hDoc.exists && hDoc.data() && hDoc.data().cfg){ state.home = JSON.parse(hDoc.data().cfg); try{ localStorage.setItem('ugc_home_v1', hDoc.data().cfg); }catch(e3){} }
-      await homeImagesCloudLoad();
+      if(lookShared()){
+        var hDoc = await hRef.doc('home').get();
+        if(hDoc.exists && hDoc.data() && hDoc.data().cfg){ state.home = JSON.parse(hDoc.data().cfg); try{ localStorage.setItem('ugc_home_v1', hDoc.data().cfg); }catch(e3){} }
+        await homeImagesCloudLoad();
+      }
     }catch(e){ /* painel ainda não personalizado */ }
-    await loadAppearanceFromCloud();
+    if(lookShared()) await loadAppearanceFromCloud();
     await loadNotebookFromCloud();
     await loadNotebookFontFromCloud();
-    await loadPageStickersFromCloud();
+    if(lookShared()) await loadPageStickersFromCloud();
     try{ timerRestore(); }catch(e){}
-    homeLiveSync();
+    if(lookShared()) homeLiveSync();
     await loadCalendarToken();
   }
 
@@ -2842,7 +2846,19 @@ function homeShrink(d, maxLen){
 function homeImgTs(){ try{ return +(localStorage.getItem(HOME_IMG_TS) || 0) || 0; }catch(e){ return 0; } }
 function homeImgSetLocal(imgs, ts){ try{ localStorage.setItem(HOME_IMG_KEY, JSON.stringify(imgs)); if(ts !== undefined) localStorage.setItem(HOME_IMG_TS, String(ts)); }catch(e){} }
 // envia as imagens (só as indicadas, ou todas) com a data da mudança
+var LOOK_SCOPE_KEY = 'ugc_look_scope_v1';
+function lookShared(){ try{ return localStorage.getItem(LOOK_SCOPE_KEY) !== 'device'; }catch(e){ return true; } }
+function setLookScope(v){ try{ localStorage.setItem(LOOK_SCOPE_KEY, v); }catch(e){} }
+// puxa da conta o visual (painel, imagens, tema, fontes, figurinhas das páginas)
+async function lookPullFromCloud(){
+  if(!cloudUser || !cloudDb) return;
+  try{ var hDoc = await cloudDb.collection('users').doc(cloudUser.uid).collection('settings').doc('home').get();
+    if(hDoc.exists && hDoc.data() && hDoc.data().cfg){ state.home = JSON.parse(hDoc.data().cfg); try{ localStorage.setItem('ugc_home_v1', hDoc.data().cfg); }catch(e){} } }catch(e){}
+  try{ localStorage.setItem(HOME_IMG_TS, '0'); }catch(e){}
+  await homeImagesCloudLoad(); await loadAppearanceFromCloud(); await loadPageStickersFromCloud(); homeLiveSync();
+}
 async function homeImagesCloudSave(only, ts, legacy){
+  if(!lookShared()) return;
   var col = homeImgCol(); if(!col) return;
   var imgs = state.homeImages || {}; ts = ts || homeImgTs() || Date.now();
   var keys = only || Object.keys(imgs), changed = false;
@@ -2892,6 +2908,7 @@ async function homePushEverywhere(){
   await homeImagesCloudSave(Object.keys(cur), now);
   var ap = {}; try{ var t = localStorage.getItem(THEME_STORE_KEY); if(t) ap.theme = t; var f = localStorage.getItem(FONT_STORE_KEY); if(f) ap.font = f; }catch(e){}
   if(Object.keys(ap).length) saveAppearanceCloud(ap);
+  try{ var pr = nbRef(); if(pr){ var all = pageStk(), upd = {}; Object.keys(all).forEach(function(k){ var j = JSON.stringify(all[k] || []); upd['p_' + k.replace(/[^a-zA-Z0-9_-]/g, '_')] = j; _pgSaved[k] = j; }); if(Object.keys(upd).length) await pr.collection('settings').doc('pageStickers').set(upd, {merge:true}); } }catch(e){ console.error(e); }
   showToast('Pronto! Esse visual agora vale em todos os seus aparelhos 💗');
 }
 // ao vivo: mudou em outro aparelho, muda aqui sem recarregar
@@ -2899,20 +2916,20 @@ function homeLiveSync(){
   if(_homeLive || !cloudUser || !cloudDb) return; _homeLive = true;
   var uref = cloudDb.collection('users').doc(cloudUser.uid);
   uref.collection('settings').doc('home').onSnapshot(function(d){
-    if(d.metadata.hasPendingWrites || !d.exists || !d.data() || !d.data().cfg) return;
+    if(d.metadata.hasPendingWrites || !d.exists || !d.data() || !d.data().cfg || !lookShared()) return;
     var cfg = d.data().cfg; if(cfg === JSON.stringify(state.home) || (typeof _homeEdit !== 'undefined' && _homeEdit)) return;
     try{ state.home = JSON.parse(cfg); localStorage.setItem(HOME_KEY, cfg); }catch(e){ return; }
     render();
   }, function(){});
   uref.collection('settings').doc('appearance').onSnapshot(function(d){
-    if(d.metadata.hasPendingWrites || !d.exists) return; var x = d.data() || {};
+    if(d.metadata.hasPendingWrites || !d.exists || !lookShared()) return; var x = d.data() || {};
     try{
       if(x.theme && x.theme !== localStorage.getItem(THEME_STORE_KEY)){ localStorage.setItem(THEME_STORE_KEY, x.theme); applyTheme(JSON.parse(x.theme)); }
       if(x.font && x.font !== localStorage.getItem(FONT_STORE_KEY)){ localStorage.setItem(FONT_STORE_KEY, x.font); applyFont(JSON.parse(x.font)); }
     }catch(e){}
   }, function(){});
   homeImgCol().onSnapshot(function(snap){
-    if(snap.metadata.hasPendingWrites) return;
+    if(snap.metadata.hasPendingWrites || !lookShared()) return;
     var imgs = state.homeImages || {}, lts = homeImgTs(), ch = false, maxTs = lts;
     snap.docChanges().forEach(function(c){
       var x = c.doc.data() || {}, ts = +x.ts || 0; if(ts <= lts || c.type === 'removed') return;
@@ -2929,7 +2946,7 @@ function saveHome(withImages){
   if(withImages){ try{ localStorage.setItem(HOME_IMG_TS, String(Date.now())); localStorage.setItem(HOME_IMG_KEY, JSON.stringify(state.homeImages)); }catch(e){ showToast('A imagem ficou grande pra este aparelho, mas vai pra sua conta.'); } }
   clearTimeout(_homeSaveT);
   _homeSaveT = setTimeout(function(){
-    if(!cloudUser || !cloudDb) return;
+    if(!cloudUser || !cloudDb || !lookShared()) return;
     var ref = cloudDb.collection('users').doc(cloudUser.uid).collection('settings');
     ref.doc('home').set({cfg: JSON.stringify(state.home)}).catch(function(e){ console.error('Erro ao salvar painel:', e); });
     if(withImages) homeImagesCloudSave();
@@ -3433,7 +3450,12 @@ function renderDashboard(){
         '<button class="home-chip'+(cfg.appStyle==='pastas'?' active':'')+'" data-home-apps="pastas">📁 Pastas</button></div></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Frase</span><input type="text" id="homeQuote" maxlength="90" value="'+escapeHtml(cfg.quote||'')+'" placeholder="Sua intenção ou mantra" /></div>' +
       '<div class="home-ed-row"><span class="home-ed-t">Widgets</span><button class="btn btn-sm btn-primary" id="homeGallery">＋ adicionar widget</button></div>' +
-      '<div class="home-ed-row"><span class="home-ed-t"></span><button class="btn btn-sm btn-ghost" id="homeSyncAll" title="Manda o painel, as imagens, o tema e as fontes deste aparelho pra sua conta">☁️ usar este visual em todos os aparelhos</button><button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
+      '<div class="home-ed-row"><span class="home-ed-t">Aparelhos</span><div class="look-scope">' +
+        '<button class="home-chip'+(lookShared()?' active':'')+'" data-look="all">☁️ Mesmo visual em todos os aparelhos</button>' +
+        '<button class="home-chip'+(!lookShared()?' active':'')+'" data-look="device">📱 Visual só deste aparelho</button>' +
+        '<small>'+(lookShared() ? 'Painel, fundo, fotos, tema, fontes e figurinhas iguais no computador, no tablet e no celular.' : 'Este aparelho tem visual próprio: o que você muda aqui não muda os outros (e vice-versa). Seus dados continuam iguais em todos.')+'</small>' +
+      '</div></div>' +
+      '<div class="home-ed-row"><span class="home-ed-t"></span>' + (lookShared() ? '<button class="btn btn-sm btn-ghost" id="homeSyncAll" title="Manda o visual deste aparelho pra sua conta">☁️ levar o visual deste aparelho pra todos</button>' : '') + '<button class="btn btn-sm btn-ghost" id="homeReset">voltar ao padrão</button></div>' +
     '</div>';
   }
 
@@ -3524,10 +3546,28 @@ function renderDashboard(){
   document.querySelectorAll('[data-home-del]').forEach(function(b){
     b.addEventListener('click', function(){ cfg.widgets.splice(+b.getAttribute('data-home-del'),1); rerender(); });
   });
-  document.getElementById('homeSyncAll').addEventListener('click', function(){
-    if(!confirm('Usar o visual deste aparelho (painel, fundo, fotos, tema e fontes) em todos os seus aparelhos?')) return;
+  var syncAll = document.getElementById('homeSyncAll');
+  if(syncAll) syncAll.addEventListener('click', function(){
+    if(!confirm('Usar o visual deste aparelho (painel, fundo, fotos, tema, fontes e figurinhas) em todos os seus aparelhos?')) return;
     homePushEverywhere();
   });
+  document.querySelectorAll('[data-look]').forEach(function(b){ b.addEventListener('click', function(){
+    var v = b.getAttribute('data-look');
+    if(v === 'device'){ if(!lookShared()) return; setLookScope('device'); showToast('📱 Pronto: este aparelho agora tem visual próprio.'); rerender(); return; }
+    if(lookShared()) return;
+    var root = document.getElementById('modalRoot');
+    root.innerHTML = '<div class="overlay" id="lookOverlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:440px;">' +
+      '<div class="modal-head"><h2>☁️ Mesmo visual em todos</h2><button class="modal-close" id="lookClose" aria-label="Fechar">✕</button></div>' +
+      '<p class="theme-section-sub">Qual visual você quer usar em todos os aparelhos?</p>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:6px;">' +
+        '<button class="btn btn-primary" id="lookPush">✨ O deste aparelho</button>' +
+        '<button class="btn btn-ghost" id="lookPull">☁️ O que está salvo na conta</button></div></div></div>';
+    function close(){ root.innerHTML = ''; }
+    document.getElementById('lookClose').addEventListener('click', close);
+    document.getElementById('lookOverlay').addEventListener('click', function(e){ if(e.target.id === 'lookOverlay') close(); });
+    document.getElementById('lookPush').addEventListener('click', async function(){ close(); setLookScope('all'); await homePushEverywhere(); homeLiveSync(); rerender(); });
+    document.getElementById('lookPull').addEventListener('click', async function(){ close(); setLookScope('all'); showToast('Buscando o visual da conta… ☁️'); await lookPullFromCloud(); render(); showToast('Pronto! Visual da conta aplicado 💗'); });
+  }); });
   document.getElementById('homeReset').addEventListener('click', function(){
     if(!confirm('Voltar o painel ao modelo padrão? Suas fotos continuam salvas.')) return;
     state.home = JSON.parse(JSON.stringify(HOME_DEFAULT)); _homeEdit = false; saveHome(); renderDashboard();
@@ -10728,7 +10768,7 @@ function savePageStk(){
   try{ localStorage.setItem(PG_STK_KEY, JSON.stringify(pageStk())); }catch(e){}
   clearTimeout(_pgSaveT);
   _pgSaveT = setTimeout(function(){
-    var r = nbRef(); if(!r) return;
+    var r = nbRef(); if(!r || !lookShared()) return;
     var all = pageStk(), upd = {}, n = 0;
     Object.keys(all).forEach(function(k){
       var j = JSON.stringify(all[k] || []);
@@ -10756,7 +10796,7 @@ async function loadPageStickersFromCloud(){
   }catch(e){}
   if(!_pgLive){ _pgLive = true;
     r.collection('settings').doc('pageStickers').onSnapshot(function(d){
-      if(d.metadata.hasPendingWrites || !d.exists || _pgDecor) return;
+      if(d.metadata.hasPendingWrites || !d.exists || _pgDecor || !lookShared()) return;
       var inc = pgFromDoc(d.data()), all = pageStk(), ch = false;
       Object.keys(inc).forEach(function(k){ var j = JSON.stringify(inc[k] || []); if(JSON.stringify(all[k] || []) !== j){ all[k] = inc[k]; _pgSaved[k] = j; ch = true; } });
       if(ch){ try{ localStorage.setItem(PG_STK_KEY, JSON.stringify(all)); }catch(e){} try{ stkMountPage(); }catch(e){} }
@@ -11671,7 +11711,7 @@ function saveTheme(theme){
 }
 /* tema e fontes ficam na conta: iguais no celular, no iPad e no computador */
 function appearanceRef(){ return (cloudUser && cloudDb) ? cloudDb.collection('users').doc(cloudUser.uid).collection('settings').doc('appearance') : null; }
-function saveAppearanceCloud(part){ var r = appearanceRef(); if(r) r.set(part, {merge:true}).catch(function(e){ console.error('Erro ao salvar o tema:', e); }); }
+function saveAppearanceCloud(part){ if(!lookShared()) return; var r = appearanceRef(); if(r) r.set(part, {merge:true}).catch(function(e){ console.error('Erro ao salvar o tema:', e); }); }
 async function loadAppearanceFromCloud(){
   var r = appearanceRef(); if(!r) return;
   try{
