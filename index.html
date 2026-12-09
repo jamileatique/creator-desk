@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209175028" />
+<meta name="cd-build" content="20261209175637" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -2890,14 +2890,13 @@ async function homeImagesCloudLoad(){
   Object.keys(local).concat(Object.keys(cloud)).forEach(function(k){ keys[k] = 1; });
   Object.keys(keys).forEach(function(k){
     var hasL = typeof local[k] === 'string' && local[k], hasC = k in cloud;
-    // 1ª vez no formato novo: os dois lados são antigos e diferentes → não apaga o deste aparelho (a creator escolhe com "usar este visual")
-    if(hasL && hasC && !lts && (cleg[k] || legacy[k]) && cloud[k] !== local[k]){ out[k] = local[k]; return; }
-    if(hasC && (!hasL || cts[k] >= lts)){ if(cloud[k]){ out[k] = cloud[k]; if(legacy[k]) push.push(k); } }
-    else if(hasL){ out[k] = local[k]; if(!hasC || lts > cts[k]) push.push(k); }
+    // a conta manda: o que está na conta vale em todos os aparelhos; o que só existe aqui sobe
+    if(hasC){ if(cloud[k]){ out[k] = cloud[k]; if(legacy[k]) push.push(k); } }
+    else if(hasL){ out[k] = local[k]; push.push(k); }
   });
   if(JSON.stringify(out) !== JSON.stringify(local)){ try{ localStorage.setItem('ugc_home_images_backup', JSON.stringify(local)); }catch(e){} }
   state.homeImages = out; homeImgSetLocal(out);
-  if(push.length) homeImagesCloudSave(push, lts || 1, !lts);
+  if(push.length) homeImagesCloudSave(push, Date.now());
 }
 // "usar este visual em todos os aparelhos": manda painel, imagens, tema e fonte deste aparelho
 async function homePushEverywhere(){
@@ -2934,7 +2933,7 @@ function homeLiveSync(){
     if(snap.metadata.hasPendingWrites || !lookShared()) return;
     var imgs = state.homeImages || {}, lts = homeImgTs(), ch = false, maxTs = lts;
     snap.docChanges().forEach(function(c){
-      var x = c.doc.data() || {}, ts = +x.ts || 0; if(ts <= lts || c.type === 'removed') return;
+      var x = c.doc.data() || {}, ts = +x.ts || 0; if(c.type === 'removed') return;
       if(x.data){ if(imgs[c.doc.id] !== x.data){ imgs[c.doc.id] = x.data; ch = true; } } else if(c.doc.id in imgs){ delete imgs[c.doc.id]; ch = true; }
       maxTs = Math.max(maxTs, ts);
     });
