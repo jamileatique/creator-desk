@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209170508" />
+<meta name="cd-build" content="20261209172849" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -3302,7 +3302,7 @@ function homeEnfBind(cfg, rerender){
   }); });
   function useEmoji(){
     var v = (document.getElementById('homeEmoji').value || '').trim();
-    if(!v){ showToast('Escolha um emoji. No Mac: Control + Command + Espaço.'); return; }
+    if(!v){ showToast('Escolha um emoji. No computador: Windows + . (ponto) ou, no Mac, Control + Command + Espaço. No celular, use o teclado de emojis.'); return; }
     ec.stickerCustom = Array.from(v).slice(0, 4).join(''); ec.sticker = 'custom'; _homeEnfTab = null; rerender();
   }
   var ok = document.getElementById('homeEmojiOk');
@@ -8920,7 +8920,7 @@ var TOUR_STEPS = [
   {target:'[data-route="contracts"]', side:true, title:'📝 Contratos', text:'Cadastre seus dados uma vez e gere contratos prontos pra cada marca. Dá até pra usar o seu próprio modelo em Word.'},
   {target:'[data-route="content"]', side:true, title:'🗓️ Conteúdo', text:'Planeje seus posts num calendário colorido, guarde ideias e crie o roteiro de cada conteúdo.'},
   {target:'[data-route="scripts"]', side:true, title:'🎬 Roteiros', text:'Cole seu roteiro e baixe ele formatado em Word, com as cores da sua identidade visual.'},
-  {target:'[data-route="notebook"]', side:true, title:'✍️ Caderno', text:'Anotações com teclado, Apple Pencil ou desenho livre, em papel pautado, quadriculado ou pontilhado.'},
+  {target:'[data-route="notebook"]', side:true, title:'✍️ Caderno', text:'Anotações pelo teclado, com caneta ou com o dedo, ou desenho livre, em papel pautado, quadriculado ou pontilhado.'},
   {target:'[data-route="secretary"]', side:true, title:'🤍 Equipe Desk', text:'A Secretária anota tudo por texto ou áudio, tipo "coloca no planner amanhã gravar vídeo". A Assistente escreve abordagens com IA.'},
   {target:'[data-route="theme"]', side:true, title:'🎨 Tema', text:'Deixe o app com a sua cara: paletas de cores e fontes pra todos os estilos.'},
   {final:true, title:'Tudo pronto! ✨', text:'Que tal começar cadastrando o seu primeiro trabalho? Se quiser ver este tutorial de novo, é só tocar em "❓ tutorial" no fim do menu.'}
@@ -9908,13 +9908,15 @@ function openCalendarSubscribe(){
     var L = _calToken ? calLinks(_calToken) : null;
     root.innerHTML = '<div class="overlay" id="calsOverlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:560px;">' +
       '<div class="modal-head"><h2>📲 Agenda no seu calendário</h2><button class="modal-close" id="calsClose" aria-label="Fechar">✕</button></div>' +
-      '<p class="theme-section-sub">Suas entregas, os produtos que vão chegar e os dias de 🎥 gravar e 📤 postar aparecem no Calendário do iPhone, iPad e Mac (ou no Google Agenda), com aviso 1 hora antes quando tiver horário. Valores e contratos nunca vão pro calendário.</p>' +
+      '<p class="theme-section-sub">Suas entregas, os produtos que vão chegar e os dias de 🎥 gravar e 📤 postar aparecem no calendário do seu celular e do seu computador (Google Agenda, Outlook ou Calendário da Apple), com aviso 1 hora antes quando tiver horário. Valores e contratos nunca vão pro calendário.</p>' +
       (L ? '<div class="field"><label for="calsLink">Seu link secreto</label><div class="cal-link-row"><input id="calsLink" type="text" readonly value="'+escapeHtml(L.webcal)+'" /><button class="btn btn-sm" id="calsCopy">📋 copiar</button></div>' +
             '<p class="cp-note" style="margin:6px 0 0;">🔒 Quem tiver esse link vê sua agenda. Não compartilhe. Se vazar, gere um link novo.</p></div>' +
           '<a class="btn btn-primary cal-open" href="'+escapeHtml(L.webcal)+'">Abrir no app Calendário</a>' +
-          '<details class="ins-block" open><summary>📱 iPhone e iPad</summary><ol><li>Toque em <b>Abrir no app Calendário</b> acima e depois em <b>Assinar</b>.</li><li>Ou: <b>Ajustes › Calendário › Contas › Adicionar Conta › Outra › Adicionar Calendário Assinado</b> e cole o link.</li></ol></details>' +
+          '<details class="ins-block" open><summary>🗓️ Android, Windows ou qualquer aparelho (Google Agenda)</summary><ol><li>No computador, abra o Google Agenda e vá em <b>Outras agendas › + › Do URL</b>.</li><li>Cole este link: <span class="cal-https">'+escapeHtml(L.https)+'</span></li><li>Pronto: aparece também no app Google Agenda do celular (pode levar algumas horas pra atualizar).</li></ol></details>' +
+          '<details class="ins-block"><summary>📧 Outlook</summary><ol><li>No Outlook, vá em <b>Adicionar calendário › Assinar da Web</b> (ou <b>Da Internet</b>).</li><li>Cole este link: <span class="cal-https">'+escapeHtml(L.https)+'</span> e salve.</li></ol></details>' +
+          '<details class="ins-block"><summary>📱 iPhone e iPad</summary><ol><li>Toque em <b>Abrir no app Calendário</b> acima e depois em <b>Assinar</b>.</li><li>Ou: <b>Ajustes › Calendário › Contas › Adicionar Conta › Outra › Adicionar Calendário Assinado</b> e cole o link.</li></ol></details>' +
           '<details class="ins-block"><summary>💻 Mac</summary><ol><li>No app <b>Calendário</b>, clique em <b>Arquivo › Nova Assinatura de Calendário</b>.</li><li>Cole o link e escolha <b>Atualizar automaticamente: a cada hora</b>.</li></ol></details>' +
-          '<details class="ins-block"><summary>🗓️ Google Agenda</summary><ol><li>No computador, em <b>Outras agendas › + › Do URL</b>.</li><li>Cole este link: <span class="cal-https">'+escapeHtml(L.https)+'</span></li><li>O Google atualiza mais devagar (pode levar algumas horas).</li></ol></details>' +
+          '<details class="ins-block" style="display:none"><summary></summary><ol></details>' +
           '<div class="modal-actions"><button class="btn btn-danger-text" id="calsOff" style="margin-right:auto;">desligar</button><button class="btn btn-ghost" id="calsNew">gerar link novo</button><button class="btn btn-primary" id="calsOk">Pronto</button></div>'
         : '<div class="modal-actions"><button class="btn btn-ghost" id="calsOk">agora não</button><button class="btn btn-primary" id="calsGen">Gerar meu link</button></div>') +
     '</div></div>';
@@ -9973,7 +9975,7 @@ function nb(){
   }
   if(!state.notebook.pages.length){
     state.notebook.pages.push({id:uid(), title:'Minha primeira página', emoji:'🌸', paper:'lines', font:'caveat', sheets:1, updatedAt:Date.now(),
-      html:'<h2>Boas-vindas ao seu caderno ✨</h2><div>Escreva pelo teclado ou à mão com a Apple Pencil: no iPad, sua letra vira texto digitado. Pra rabiscar livre, toque em 🖊️ <b>Desenhar</b>.</div><div class="nb-todo"><span class="nb-box" contenteditable="false"></span>ideia de conteúdo</div><div class="nb-todo"><span class="nb-box" contenteditable="false"></span>ligar pra marca</div>'});
+      html:'<h2>Boas-vindas ao seu caderno ✨</h2><div>Escreva pelo teclado, ou à mão com caneta ou com o dedo: em tablets que reconhecem escrita à mão, sua letra vira texto digitado. Pra rabiscar livre, toque em 🖊️ <b>Desenhar</b>.</div><div class="nb-todo"><span class="nb-box" contenteditable="false"></span>ideia de conteúdo</div><div class="nb-todo"><span class="nb-box" contenteditable="false"></span>ligar pra marca</div>'});
   }
   return state.notebook;
 }
@@ -10085,7 +10087,7 @@ function renderNotebook(){
       '<div class="nb-text" id="nbText" contenteditable="'+(_nbMode==='write')+'" spellcheck="true">'+(pg.html||'')+'</div>' +
       '<canvas id="nbCanvas" width="'+NB_W+'" height="'+(NB_H*(pg.sheets||1))+'"></canvas>' +
     '</div>' +
-    '<div class="nb-foot"><button class="btn btn-sm btn-ghost" id="nbMore">+ mais uma folha</button><span>✏️ No iPad, escreva à mão com a Apple Pencil no modo Escrever: sua letra vira texto digitado (é o recurso Rabiscar do iPad).</span></div>' +
+    '<div class="nb-foot"><button class="btn btn-sm btn-ghost" id="nbMore">+ mais uma folha</button><span>✏️ Escreva pelo teclado ou à mão. Em tablets com caneta que reconhecem escrita (como iPad, Galaxy Tab ou Windows), sua letra vira texto digitado. Pra desenhar livre, use 🖊️ Desenhar.</span></div>' +
   '</section></div>';
   document.getElementById('pageContent').innerHTML = h;
   nbBind(pg);
@@ -10860,13 +10862,15 @@ function openInstallHelp(){
   }
   var ua = navigator.userAgent || '', isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isMac = /Macintosh/.test(ua) && !isIOS, isSafari = /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|Edg/.test(ua);
-  var first = isIOS ? 'ios' : (isMac && isSafari ? 'mac' : 'chrome');
+  var isAndroid = /Android/.test(ua);
+  var first = isIOS ? 'ios' : isAndroid ? 'android' : (isMac && isSafari ? 'mac' : 'chrome');
   var blocks = {
     ios: ['📱 iPhone e iPad', ['Abra o app no <b>Safari</b>.', 'Toque em <b>Compartilhar</b> (o quadradinho com a seta pra cima).', 'Role e toque em <b>Adicionar à Tela de Início</b>.', 'Toque em <b>Adicionar</b>. Pronto, o ícone 🌸 aparece junto dos seus apps.']],
     mac: ['💻 Mac (Safari)', ['No menu do Safari, clique em <b>Arquivo</b>.', 'Escolha <b>Adicionar ao Dock</b>.', 'O Creator Desk abre numa janela própria, como um app.']],
-    chrome: ['🖥️ Chrome, Edge ou Android', ['Clique no ícone de <b>instalar</b> na barra de endereço (ou no menu ⋮).', 'Escolha <b>Instalar Creator Desk</b> (no Android: <b>Adicionar à tela inicial</b>).']]
+    chrome: ['🖥️ Computador Windows ou Mac (Chrome ou Edge)', ['Abra o app no <b>Chrome</b> ou no <b>Edge</b>.', 'Clique no ícone de <b>instalar</b> na barra de endereço (ou no menu ⋮ › <b>Instalar Creator Desk</b>).', 'Pronto: ele ganha ícone na área de trabalho/menu Iniciar (ou no Dock) e abre numa janela própria, como um app.']],
+    android: ['📱 Celular ou tablet Android', ['Abra o app no <b>Chrome</b>.', 'Toque no menu ⋮ e escolha <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).', 'Pronto, o ícone aparece junto dos seus apps.']]
   };
-  var order = [first].concat(['ios','mac','chrome'].filter(function(k){ return k !== first; }));
+  var order = [first].concat(['chrome','android','ios','mac'].filter(function(k){ return k !== first; }));
   document.getElementById('modalRoot').innerHTML =
     '<div class="overlay" id="insOverlay"><div class="modal" role="dialog" aria-modal="true" style="max-width:480px;">' +
       '<div class="modal-head"><h2>📲 Instalar o Creator Desk</h2><button class="modal-close" id="insClose" aria-label="Fechar">✕</button></div>' +
