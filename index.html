@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209173635" />
+<meta name="cd-build" content="20261209174321" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -10404,6 +10404,9 @@ function stkMount(host, cfg){
 }
 function stkDraw(ctx){
   var arr = ctx.cfg.list(), ed = !!ctx.cfg.editing, html = '', selObj = null, cache = {};
+  if(!_stkMine && arr.some(function(s){ return String(s.ref).indexOf('my:') === 0; })){
+    stkLoadMine().then(function(){ if(ctx.layer && document.body.contains(ctx.layer)) stkDraw(ctx); });
+  }
   arr.forEach(function(s){
     var src = stkSrc(s.ref);
     if(!src && _stkMine && String(s.ref).indexOf('my:') === 0) return; // figurinha própria que foi apagada
