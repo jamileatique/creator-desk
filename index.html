@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261209174321" />
+<meta name="cd-build" content="20261209174531" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -2908,7 +2908,7 @@ async function homePushEverywhere(){
   await homeImagesCloudSave(Object.keys(cur), now);
   var ap = {}; try{ var t = localStorage.getItem(THEME_STORE_KEY); if(t) ap.theme = t; var f = localStorage.getItem(FONT_STORE_KEY); if(f) ap.font = f; }catch(e){}
   if(Object.keys(ap).length) saveAppearanceCloud(ap);
-  try{ var pr = nbRef(); if(pr){ var all = pageStk(), upd = {}; Object.keys(all).forEach(function(k){ var j = JSON.stringify(all[k] || []); upd['p_' + k.replace(/[^a-zA-Z0-9_-]/g, '_')] = j; _pgSaved[k] = j; }); if(Object.keys(upd).length) await pr.collection('settings').doc('pageStickers').set(upd, {merge:true}); } }catch(e){ console.error(e); }
+  try{ var pr = nbRef(); if(pr){ var all = pageStk(), upd = {}; Object.keys(all).forEach(function(k){ var j = JSON.stringify(all[k] || []); upd['p_' + k.replace(/[^a-zA-Z0-9_-]/g, '_')] = j; _pgSaved[k] = j; }); if(Object.keys(upd).length){ var full = JSON.stringify(all); if(full.length < 900000) upd.data = full; await pr.collection('settings').doc('pageStickers').set(upd, {merge:true}); } } }catch(e){ console.error(e); }
   showToast('Pronto! Esse visual agora vale em todos os seus aparelhos 💗');
 }
 // ao vivo: mudou em outro aparelho, muda aqui sem recarregar
@@ -10777,6 +10777,7 @@ function savePageStk(){
       var j = JSON.stringify(all[k] || []);
       if(_pgSaved[k] !== j){ upd['p_' + k.replace(/[^a-zA-Z0-9_-]/g, '_')] = j; _pgSaved[k] = j; n++; }
     });
+    if(n){ var full = JSON.stringify(all); if(full.length < 900000) upd.data = full; }
     if(n) r.collection('settings').doc('pageStickers').set(upd, {merge:true}).catch(function(e){ console.error('Erro ao salvar figurinhas da página:', e); });
   }, 700);
 }
