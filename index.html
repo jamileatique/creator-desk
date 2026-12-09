@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
-<meta name="cd-build" content="20261205152951" />
+<meta name="cd-build" content="20261209170508" />
 <meta name="theme-color" content="#FAF4ED" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -668,6 +668,15 @@
   .fin-bar-pend{background:var(--sage-tint);}
   .fin-bar-fill.fin-coral{background:var(--magenta);}
   .fin-goal-msg{font-size:13px; color:var(--ink-soft); margin:10px 0 0;}
+  .fin-src{border-bottom:1px solid var(--line); padding:4px 0 8px; margin-bottom:6px;}
+  .fin-src summary{list-style:none; cursor:pointer;}
+  .fin-src summary::-webkit-details-marker{display:none;}
+  .fin-src summary .fin-cat-head > span:first-child::before{content:'▸'; display:inline-block; width:14px; color:var(--ink-faint); transition:transform .15s;}
+  .fin-src[open] summary .fin-cat-head > span:first-child::before{transform:rotate(90deg);}
+  .fin-src-n{font-style:normal; font-size:11.5px; color:var(--ink-soft); margin-left:4px;}
+  .fin-src-item{display:flex; justify-content:space-between; gap:10px; font-size:12.5px; color:var(--ink-soft); padding:5px 0 0 14px;}
+  .fin-src-item em{font-style:normal; color:var(--ink-faint);}
+  .fin-src-total{display:flex; justify-content:space-between; padding-top:8px; font-size:13.5px;}
   .fin-cat{margin-bottom:12px;}
   .fin-cat:last-child{margin-bottom:0;}
   .fin-cat-head{display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:5px; color:var(--ink);}
@@ -8211,7 +8220,7 @@ function financeByMonth(){
   var curYm = ymOf(isoDate(new Date()));
   var months = {}, noDate = {receber:0, recebido:0};
   function M(ym){
-    if(!months[ym]) months[ym] = {recebido:0, aReceber:0, reembolsos:0, reembolsosPendentes:0, despesasPagas:0, despesasAPagar:0, porCategoria:{}};
+    if(!months[ym]) months[ym] = {recebido:0, aReceber:0, reembolsos:0, reembolsosPendentes:0, despesasPagas:0, despesasAPagar:0, porCategoria:{}, porMarca:{}};
     return months[ym];
   }
   getReceivableItems().forEach(function(it){
@@ -8219,7 +8228,15 @@ function financeByMonth(){
     if(!v) return;
     var ym = ymOf(it.date);
     if(!ym){ if(it.paid) noDate.recebido += v; else noDate.receber += v; return; }
-    if(it.paid) M(ym).recebido += v; else M(ym).aReceber += v;
+    if(it.paid){
+      M(ym).recebido += v;
+      var job = (state.jobs||[]).filter(function(j){ return j.id === it.jobId; })[0] || {};
+      var br = brandById(job.brandId), key = br ? 'b:' + br.id : 'j:' + (job.title || it.label);
+      var pm = M(ym).porMarca; if(!pm[key]) pm[key] = {name: br ? br.name : (job.title || it.label || 'Sem marca'), v:0, items:[]};
+      pm[key].v += v;
+      pm[key].items.push({title: (job.title || it.label || '') + (it.installmentId ? ' · ' + (it.label.split(' · ')[1] || '') : ''), v: v, date: it.date});
+    }
+    else M(ym).aReceber += v;
   });
   (state.expenses||[]).forEach(function(e){
     var v = parseMoneyGuess(e.value) * finRate(e.currency);
@@ -8278,6 +8295,24 @@ function renderFinance(){
   html += metricCard('Lucro do mês', fmtBRL(lucro), lucro>=0?'sage':'coral', 'recebido − despesas pagas');
   html += metricCard('A receber', fmtBRL(m.aReceber + m.reembolsosPendentes), 'amber', ym===curYm ? 'inclui pagamentos atrasados' : 'previsto pra esse mês');
   html += '</div>';
+
+  // de onde veio o dinheiro (só o que já foi pago)
+  var marcas = Object.keys(m.porMarca).map(function(k){ return m.porMarca[k]; }).sort(function(a,b){ return b.v - a.v; });
+  html += '<div class="section"><div class="section-head"><h2>💌 De onde veio o dinheiro</h2></div><div class="table-wrap fin-box">';
+  if(!marcas.length && !m.reembolsos){
+    html += '<p class="fin-muted">Nenhum pagamento recebido nesse mês ainda. Quando você marcar um trabalho como <strong>pago</strong>, ele aparece aqui. 🌸</p>';
+  } else {
+    var totRec = m.recebido + m.reembolsos, maxM = marcas.length ? marcas[0].v : 1;
+    html += marcas.map(function(b){
+      var det = b.items.slice().sort(function(a,c){ return String(a.date||'').localeCompare(String(c.date||'')); }).map(function(x){
+        return '<div class="fin-src-item"><span>'+escapeHtml(x.title)+(x.date ? ' <em>· pago em '+escapeHtml(fmtDate(x.date))+'</em>' : '')+'</span><span>'+fmtBRL(x.v)+'</span></div>'; }).join('');
+      return '<details class="fin-src"><summary><div class="fin-cat-head"><span>'+escapeHtml(b.name)+' <em class="fin-src-n">'+b.items.length+' pagamento'+(b.items.length>1?'s':'')+'</em></span><span><strong>'+fmtBRL(b.v)+'</strong> <em>'+Math.round(b.v/totRec*100)+'%</em></span></div>' +
+        '<div class="fin-bar fin-bar-thin"><div class="fin-bar-fill" style="width:'+Math.max(3, b.v/maxM*100)+'%"></div></div></summary>' + det + '</details>';
+    }).join('');
+    if(m.reembolsos) html += '<div class="fin-cat"><div class="fin-cat-head"><span>↩️ Reembolsos</span><span><strong>'+fmtBRL(m.reembolsos)+'</strong></span></div></div>';
+    html += '<div class="fin-src-total"><span>Total recebido</span><strong>'+fmtBRL(totRec)+'</strong></div>';
+  }
+  html += '</div></div>';
 
   // meta
   html += '<div class="section"><div class="section-head"><h2>🎯 Meta do mês</h2><button class="btn btn-sm btn-ghost" id="finEditGoal">'+(goal?'editar meta':'definir meta')+'</button></div><div class="table-wrap fin-box">';
